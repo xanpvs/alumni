@@ -375,6 +375,83 @@
         "description": "5xx Guardian Testi: Sunucu tarafı bir istisna fırlattığında reason alanı içeren 500 döner."
       },
       "response": []
+    },
+    {
+      "name": "Auth - Register New User (Token Flow)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Selim Aydın\",\n  \"email\": \"selim.aydin@alumni.edu\",\n  \"password\": \"password123\",\n  \"confirmPassword\": \"password123\",\n  \"role\": \"Student\",\n  \"department\": \"Yazılım Mühendisliği\",\n  \"graduationYear\": 2026\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/register",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "auth", "register"]
+        },
+        "description": "Kullanıcı kaydı yapar, şifreyi hash'ler ve Bearer token üretip döner."
+      },
+      "response": []
+    },
+    {
+      "name": "Auth - Login (Whiteboard Flow: credentials -> token)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"berat@alumni.edu\",\n  \"password\": \"password123\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/login",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "auth", "login"]
+        },
+        "description": "Tahta şeması: Client username/password gönderir -> Server response + token döner."
+      },
+      "response": []
+    },
+    {
+      "name": "Auth - Protected Profile (req + token -> response)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{authToken}}"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/me",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "auth", "me"]
+        },
+        "description": "Tahta şeması: Client req + token gönderir -> Server yetkilendirip response döner."
+      },
+      "response": []
     }
   ]
 }

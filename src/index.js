@@ -4,12 +4,14 @@ require('dotenv').config();
 
 const path = require('path');
 const apiRoutes = require('./routes/api');
+const authWebRoutes = require('./routes/auth.routes');
+const adminRoutes = require('./routes/admin.routes');
 const userRoutes = require('./routes/users.routes');
 const announcementRoutes = require('./routes/announcements.routes');
 const jobPostingWebRoutes = require('./routes/jobPostings.routes');
 const applicationWebRoutes = require('./routes/applications.routes');
 const { seedDatabase } = require('./db/seed');
-const { logger, guardian404, guardian5xx } = require('./middleware');
+const { logger, guardian404, guardian5xx, attachUser } = require('./middleware');
 
 const app = express();
 app.set('view engine', 'ejs');
@@ -23,7 +25,12 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, '../public')));
 
+// Oturum ve kimlik çözümleyici context middleware (req.user & res.locals.currentUser)
+app.use(attachUser);
+
 // Mount web interface CRUD routes and modular API routes.
+app.use('/', authWebRoutes);
+app.use('/admin', adminRoutes);
 app.use('/users', userRoutes);
 app.use('/announcements', announcementRoutes);
 app.use('/job-postings', jobPostingWebRoutes);

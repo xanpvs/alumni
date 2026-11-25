@@ -24,10 +24,12 @@
         <a href="/users">Mezun ağı</a>
         <a href="/job-postings">İş &amp; staj</a>
         <a href="/announcements">Duyurular</a>
+        <a href="/register">Kayıt Ol</a>
+        <a href="/login">Giriş</a>
         <a href="/about">Hakkımızda</a>
         <a href="/api/swagger">API</a>
       </nav>
-      <a class="pill-button" href="/job-postings">Fırsatları keşfet</a>
+      <a class="pill-button" href="/register">Aramıza Katıl</a>
     </div>
   </header>
 
@@ -219,6 +221,44 @@
         }
       } else {
         showEmpty(newsHost, 'Duyurular şu anda yüklenemiyor.', '/announcements', 'Duyurular sayfasına git →');
+      }
+      // Dynamic navigation by user role
+      try {
+        const authRes = await fetch('/api/auth/me');
+        if (authRes.ok) {
+          const authData = await authRes.json();
+          if (authData.success && authData.user) {
+            const user = authData.user;
+            const nav = document.querySelector('#site-nav');
+            let roleLinks = '';
+            if (user.role === 'Admin') {
+              roleLinks = '<a href="/admin" style="font-weight:600; color:var(--color-sienna-brown);">👑 Yönetim</a>';
+            } else if (user.role === 'Faculty') {
+              roleLinks = '<a href="/announcements">📢 Duyurular</a><a href="/applications">Başvurular</a>';
+            } else if (user.role === 'Alumni') {
+              roleLinks = '<a href="/job-postings">💼 İlan Ver</a><a href="/applications">Başvurular</a>';
+            } else if (user.role === 'Student') {
+              roleLinks = '<a href="/job-postings">🔍 Staj Ara</a><a href="/applications">Başvurularım</a>';
+            }
+
+            nav.innerHTML = `
+              <a href="/">Ana Sayfa</a>
+              <a href="/users">Mezun Ağı</a>
+              <a href="/job-postings">İş &amp; Staj</a>
+              <a href="/announcements">Duyurular</a>
+              ${roleLinks}
+              <a href="/dashboard">Profilim</a>
+              <a href="/logout" style="color:#b91c1c;">Çıkış Yap</a>
+            `;
+
+            const ctaBtn = document.querySelector('.site-header .pill-button');
+            if (ctaBtn) {
+              ctaBtn.outerHTML = `<a class="pill-ghost" href="/dashboard" style="font-size:13px;">👤 ${escapeHtml(user.name)} (${user.role})</a>`;
+            }
+          }
+        }
+      } catch (authErr) {
+        // Misafir kullanıcı, varsayılan menü kalır
       }
     }
     loadHomepageContent();

@@ -4,6 +4,7 @@ const swaggerUi = require('swagger-ui-express');
 const swaggerSpec = require('../../config/swagger');
 
 const healthRoutes        = require('./health.routes');
+const authRoutes          = require('./auth.routes');
 const usersRoutes         = require('./users.routes');
 const announcementsRoutes = require('./announcements.routes');
 const jobPostingsRoutes   = require('./jobPostings.routes');
@@ -93,6 +94,9 @@ router.get('/', (req, res) => {
     endpoints: {
       health: 'GET /api/health',
       swagger: 'GET /api/swagger',
+      auth_register: 'POST /api/auth/register',
+      auth_login: 'POST /api/auth/login',
+      auth_me: 'GET /api/auth/me',
       users_list: 'GET /api/users',
       user_create: 'POST /api/users',
       user_detail: 'GET /api/users/:id',
@@ -126,6 +130,7 @@ router.get('/', (req, res) => {
 
 // Sub-routes mounting
 router.use('/health',        healthRoutes);
+router.use('/auth',          authRoutes);
 router.use('/users',         usersRoutes);
 router.use('/announcements', announcementsRoutes);
 

@@ -35,7 +35,18 @@
         <span class="brand-icon" aria-hidden="true">🎓</span>
         <span>Alumni Portal<small class="brand-caption">MEZUN &amp; FAKÜLTE AĞI</small></span>
       </a>
-      <a class="pill-ghost" href="/">← Ana sayfaya dön</a>
+      <div style="display:flex; gap:10px;">
+        <% if (locals.currentUser && currentUser.role === 'Admin') { %>
+          <a class="pill-button" href="/admin" style="background:var(--color-blush-peach); color:var(--color-sienna-brown); border-color:var(--color-blush-peach);">👑 Yönetim Paneli</a>
+        <% } %>
+        <a class="pill-button" href="/register">+ Yeni Kayıt Ol</a>
+        <% if (locals.currentUser) { %>
+          <a class="pill-ghost" href="/logout" style="color:#b91c1c;">Çıkış</a>
+        <% } else { %>
+          <a class="pill-ghost" href="/login">Giriş</a>
+        <% } %>
+        <a class="pill-ghost" href="/">← Ana sayfaya dön</a>
+      </div>
     </nav>
   </header>
   <h1>Kullanıcılar</h1>

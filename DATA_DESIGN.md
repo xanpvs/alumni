@@ -80,19 +80,22 @@ res.status(201).json({ success: true, user: result.user });
 
 ### 3.1 User
 
-**Dosya:** [`src/models/user.model.js`](./src/models/user.model.js)
+**Dosya:** [`src/models/user.model.js`](./src/models/user.model.js)  
+**Detaylı DDD Şartnamesi:** [`ddd.md`](./ddd.md)
 
-Kullanıcıyı temsil eder. Sistem üç rol destekler: mezun (`Alumni`), akademisyen (`Faculty`), yönetici (`Admin`).
+Kullanıcıyı temsil eder. Sistem dört rol destekler: mezun (`Alumni`), akademisyen (`Faculty`), öğrenci (`Student`), yönetici (`Admin`).
 
 #### Alan Tanımları
 
 | Alan | Tür | Zorunlu | Varsayılan | Açıklama |
 |---|---|---|---|---|
 | `id` | `integer` | ✅ (otomatik) | Auto-increment | Benzersiz pozitif tam sayı kimlik |
-| `name` | `string` | ✅ | — | Kullanıcının tam adı; boşlukları trim edilir |
+| `name` | `string` | ✅ | — | Kullanıcının tam adı; boşlukları trim edilir (min. 2 karakter) |
 | `email` | `string` | ✅ | — | E-posta adresi; küçük harfe normalize edilir, sistemde tekil olmalı |
-| `role` | `enum` | ❌ | `Alumni` | Geçerli değerler: `Alumni` · `Faculty` · `Admin` |
+| `password` | `string` | ❌ (kayıtta ✅) | — | Kriptografik hash ile saklanır; yanıtlarda gizlenir |
+| `role` | `enum` | ❌ | `Alumni` | Geçerli değerler: `Alumni` · `Faculty` · `Student` · `Admin` |
 | `department` | `string` | ❌ | `Genel` | Bölüm veya anabilim dalı adı |
+| `graduationYear` | `integer` | ❌ | — | Mezuniyet yılı veya beklenen mezuniyet yılı |
 | `createdAt` | `ISO 8601` | ✅ (otomatik) | `new Date()` | Kaydın oluşturulma zamanı |
 | `updatedAt` | `ISO 8601` | ❌ | — | Son güncelleme zamanı; yalnızca PUT/PATCH sonrası set edilir |
 
@@ -105,17 +108,20 @@ Kullanıcıyı temsil eder. Sistem üç rol destekler: mezun (`Alumni`), akademi
   "email": "berat@alumni.edu",
   "role": "Alumni",
   "department": "Bilgisayar Mühendisliği",
+  "graduationYear": 2024,
   "createdAt": "2026-09-20T10:00:00.000Z"
 }
 ```
 
-#### CRUD Operasyonları
+#### CRUD & Kimlik Doğrulama Operasyonları
 
 | Metod | HTTP | Açıklama |
 |---|---|---|
-| `UserStore.create(data)` | `POST /api/users` | Yeni kullanıcı oluşturur; e-posta format ve tekil kontrolü |
+| `UserStore.create(data)` | `POST /api/users` & `POST /register` | Yeni kullanıcı oluşturur; şifreyi hash'ler, e-posta format ve tekil kontrolü yapar |
+| `UserStore.verifyCredentials(email, password)` | `POST /login` & `POST /api/auth/login` | E-posta ve şifreyi doğrular, kullanıcı ve token döner |
 | `UserStore.getAll()` | `GET /api/users` | Tüm kullanıcıları defensive copy olarak döner |
 | `UserStore.getById(id)` | `GET /api/users/:id` | ID ile tek kullanıcı; bulunamazsa `success: false` |
+| `UserStore.findByEmail(email)` | Dahili | E-posta ile kullanıcı sorgulama |
 | `UserStore.update(id, data)` | `PUT /api/users/:id` | Tüm alanları yeniden yazar; `createdAt` korunur, `updatedAt` güncellenir |
 | `UserStore.patch(id, data)` | `PATCH /api/users/:id` | Yalnızca gönderilen alanları günceller |
 | `UserStore.delete(id)` | `DELETE /api/users/:id` | Kullanıcıyı depodan kaldırır; silinen kaydı döner |

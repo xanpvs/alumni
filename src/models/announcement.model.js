@@ -53,7 +53,14 @@ let memoryAnnouncements = [
 ];
 
 const nextAnnouncementId = () => memoryAnnouncements.length > 0 ? Math.max(...memoryAnnouncements.map(a => a.id)) + 1 : 1;
-const isConnError = err => err && (err.code === 'ECONNREFUSED' || err.code === 'ENOTFOUND' || err.name === 'AggregateError');
+const isConnError = err => err && (
+  err.code === 'ECONNREFUSED' ||
+  err.code === 'ENOTFOUND' ||
+  err.code === 'ER_ACCESS_DENIED_ERROR' ||
+  err.code === 'ER_BAD_DB_ERROR' ||
+  err.code === 'PROTOCOL_CONNECTION_LOST' ||
+  err.name === 'AggregateError'
+);
 
 const AnnouncementStore = {
   async create(data = {}) {

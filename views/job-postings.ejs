@@ -97,12 +97,24 @@
 </head>
 <body>
   <header>
-    <div class="nav-links">
-      <a href="/">← Ana Sayfa</a>
-      <a href="/announcements">Duyurular</a>
-      <a href="/users">Kullanıcılar</a>
-      <a href="/applications">Başvurular</a>
-      <a href="/api/swagger" target="_blank">Swagger API</a>
+    <div class="nav-links" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap;">
+      <div style="display:flex; gap:16px;">
+        <a href="/">← Ana Sayfa</a>
+        <a href="/announcements">Duyurular</a>
+        <a href="/users">Kullanıcılar</a>
+        <a href="/applications">Başvurular</a>
+        <a href="/api/swagger" target="_blank">Swagger API</a>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <% if (locals.currentUser) { %>
+          <span class="pill-ghost" style="font-size:12px; padding:3px 10px;">👤 <%= currentUser.name %> (<%= currentUser.role %>)</span>
+          <% if (currentUser.role === 'Admin') { %><a href="/admin" class="pill-button" style="font-size:12px; padding:3px 10px;">👑 Yönetim</a><% } %>
+          <a href="/logout" class="pill-ghost" style="font-size:12px; padding:3px 10px; color:#b91c1c;">Çıkış</a>
+        <% } else { %>
+          <a href="/login" class="pill-ghost" style="font-size:12px; padding:3px 10px;">Giriş Yap</a>
+          <a href="/register" class="pill-button" style="font-size:12px; padding:3px 10px;">Kayıt Ol</a>
+        <% } %>
+      </div>
     </div>
     <h1>İş ve Staj İlanları</h1>
     <p style="color: var(--muted);">Mezunlar ve fakülte üyeleri için kariyer fırsatları, staj ve araştırma pozisyonları.</p>

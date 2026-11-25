@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title || 'Profilim | Alumni Portal' %></title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;1,8..60,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/steep.css">
+  <style>
+    .dash-container { max-width: 1100px; margin: 30px auto 80px; }
+    .profile-hero {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 24px;
+      align-items: center;
+      padding: 32px;
+      border-radius: var(--radius-card);
+      background: var(--color-fog-white);
+      border: 1px solid var(--color-border);
+      margin-bottom: 36px;
+    }
+    @media (max-width: 700px) {
+      .profile-hero { grid-template-columns: 1fr; text-align: center; }
+    }
+    .profile-avatar {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: var(--color-mist-gray);
+      color: var(--color-ink-black);
+      display: grid;
+      place-items: center;
+      font-size: 32px;
+      font-family: var(--font-signifier);
+      border: 2px solid var(--color-paper-white);
+      box-shadow: var(--shadow-artifact);
+    }
+    .profile-meta h1 { font-size: clamp(30px, 4vw, 42px); margin: 0 0 6px; }
+    .profile-meta p { color: var(--color-slate-gray); margin: 0; font-size: 15px; }
+    .role-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: var(--radius-pill);
+      font-size: 13px;
+      font-weight: 500;
+      margin-top: 6px;
+    }
+    .role-Admin { background: #fee2e2; color: #991b1b; }
+    .role-Faculty { background: #e0e7ff; color: #3730a3; }
+    .role-Alumni { background: #dcfce7; color: #166534; }
+    .role-Student { background: #fef3c7; color: #92400e; }
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 1.3fr 0.7fr;
+      gap: 28px;
+    }
+    @media (max-width: 860px) {
+      .workspace-grid { grid-template-columns: 1fr; }
+    }
+    .card-panel {
+      background: var(--color-paper-white);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-card);
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+    .card-panel h2 { font-size: 24px; margin: 0 0 16px; }
+    .item-row {
+      padding: 14px 0;
+      border-bottom: 1px solid var(--color-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .item-row:last-child { border-bottom: none; }
+    .status-pill {
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      font-weight: 500;
+    }
+    .status-Pending { background: #fef3c7; color: #92400e; }
+    .status-Reviewed { background: #e0e7ff; color: #3730a3; }
+    .status-Accepted { background: #dcfce7; color: #166534; }
+    .status-Rejected { background: #fee2e2; color: #991b1b; }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <nav class="nav-wrap" aria-label="Ana gezinme">
+      <a class="brand" href="/" aria-label="Alumni Portal ana sayfa">
+        <span class="brand-icon" aria-hidden="true">🎓</span>
+        <span>Alumni Portal<small class="brand-caption">MEZUN &amp; FAKÜLTE AĞI</small></span>
+      </a>
+      <div class="site-nav">
+        <a href="/">Ana Sayfa</a>
+        <a href="/job-postings">İş &amp; Staj</a>
+        <a href="/announcements">Duyurular</a>
+        <a href="/users">Mezun Ağı</a>
+        <% if (role === 'Admin') { %>
+          <a href="/admin" style="font-weight:600; color:var(--color-sienna-brown);">👑 Yönetim Paneli</a>
+        <% } %>
+        <a href="/logout" class="pill-ghost" style="color:#b91c1c;">Çıkış Yap</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="dash-container">
+    <!-- Kullanıcı Profil Kartı -->
+    <div class="profile-hero">
+      <div class="profile-avatar">
+        <%= (user.name || 'U').charAt(0).toUpperCase() %>
+      </div>
+      <div class="profile-meta">
+        <span class="eyebrow">ÇALIŞMA ALANI &middot; <%= role.toUpperCase() %> PORTALI</span>
+        <h1><%= user.name %></h1>
+        <p><%= user.email %> &middot; <%= user.department || 'Genel' %> <%= user.graduationYear ? `(Mezuniyet / Dönem: ${user.graduationYear})` : '' %></p>
+        <span class="role-badge role-<%= role %>">
+          <%= role === 'Student' ? '🎓 Öğrenci' : role === 'Faculty' ? '🏛️ Akademisyen' : role === 'Admin' ? '👑 Yönetici' : '💼 Mezun' %>
+        </span>
+      </div>
+      <div>
+        <% if (role === 'Admin') { %>
+          <a href="/admin" class="pill-button" style="background:var(--color-blush-peach); color:var(--color-sienna-brown); border-color:var(--color-blush-peach);">Yönetici Paneline Git →</a>
+        <% } else if (role === 'Alumni') { %>
+          <a href="/job-postings" class="pill-button">+ Yeni İlan Ver</a>
+        <% } else if (role === 'Faculty') { %>
+          <a href="/announcements" class="pill-button">+ Duyuru Yayınla</a>
+        <% } else { %>
+          <a href="/job-postings" class="pill-button">Staj &amp; İş Ara</a>
+        <% } %>
+      </div>
+    </div>
+
+    <!-- Rol Bazlı Çalışma Alanı Izgarası -->
+    <div class="workspace-grid">
+      <div>
+        <% if (role === 'Student') { %>
+          <!-- ÖĞRENCİ ÖZEL SAYFASI -->
+          <div class="card-panel">
+            <h2>📋 Staj &amp; İş Başvurularım</h2>
+            <% if (studentApplications && studentApplications.length > 0) { %>
+              <% studentApplications.forEach(app => { %>
+                <div class="item-row">
+                  <div>
+                    <strong><%= app.jobTitle %></strong>
+                    <div style="color:var(--color-slate-gray); font-size:13px;"><%= app.company %> &middot; <%= app.location %></div>
+                  </div>
+                  <span class="status-pill status-<%= app.status %>"><%= app.status %></span>
+                </div>
+              <% }) %>
+            <% } else { %>
+              <p style="color:var(--color-slate-gray);">Henüz bir ilana başvuruda bulunmadınız. Aşağıdaki önerilen staj ilanlarına göz atabilirsiniz.</p>
+              <a href="/job-postings" class="text-link">Tüm Açık İlanları Gör →</a>
+            <% } %>
+          </div>
+
+          <div class="card-panel">
+            <h2>🚀 Öğrencilere Özel Staj Fırsatları</h2>
+            <% if (studentInternships && studentInternships.length > 0) { %>
+              <% studentInternships.forEach(job => { %>
+                <div class="item-row">
+                  <div>
+                    <strong><a href="/job-postings/<%= job.id %>"><%= job.title %></a></strong>
+                    <div style="color:var(--color-slate-gray); font-size:13px;"><%= job.company %> &middot; <%= job.location || 'Uzaktan' %></div>
+                  </div>
+                  <a href="/job-postings/<%= job.id %>" class="pill-ghost" style="padding:4px 12px; font-size:12px;">Başvur</a>
+                </div>
+              <% }) %>
+            <% } else { %>
+              <p style="color:var(--color-slate-gray);">Şu anda aktif staj ilanı bulunmuyor.</p>
+            <% } %>
+          </div>
+
+        <% } else if (role === 'Alumni') { %>
+          <!-- MEZUN ÖZEL SAYFASI -->
+          <div class="card-panel">
+            <h2>💼 Yayınladığım Kariyer Fırsatları</h2>
+            <% if (alumniPostings && alumniPostings.length > 0) { %>
+              <% alumniPostings.forEach(job => { %>
+                <div class="item-row">
+                  <div>
+                    <strong><%= job.title %></strong>
+                    <div style="color:var(--color-slate-gray); font-size:13px;"><%= job.company %> &middot; <%= job.status %></div>
+                  </div>
+                  <a href="/job-postings/<%= job.id %>" class="pill-ghost" style="padding:4px 12px; font-size:12px;">İncele</a>
+                </div>
+              <% }) %>
+            <% } else { %>
+              <p style="color:var(--color-slate-gray);">Henüz şirketiniz veya kurumunuz adına bir iş ilanı açmadınız.</p>
+              <a href="/job-postings" class="pill-button" style="margin-top:10px;">+ İlk İlanınızı Yayınlayın</a>
+            <% } %>
+          </div>
+
+        <% } else if (role === 'Faculty') { %>
+          <!-- AKADEMİSYEN ÖZEL SAYFASI -->
+          <div class="card-panel">
+            <h2>📢 Fakülte ve Bölüm Duyurularım</h2>
+            <% if (facultyAnnouncements && facultyAnnouncements.length > 0) { %>
+              <% facultyAnnouncements.forEach(news => { %>
+                <div class="item-row">
+                  <div>
+                    <strong><%= news.title %></strong>
+                    <div style="color:var(--color-slate-gray); font-size:13px;"><%= news.category %></div>
+                  </div>
+                  <a href="/announcements/<%= news.id %>" class="pill-ghost" style="padding:4px 12px; font-size:12px;">Görüntüle</a>
+                </div>
+              <% }) %>
+            <% } else { %>
+              <p style="color:var(--color-slate-gray);">Yayınlanmış bir akademik duyurunuz bulunmuyor.</p>
+              <a href="/announcements" class="pill-button" style="margin-top:10px;">+ Yeni Duyuru Ekle</a>
+            <% } %>
+          </div>
+
+        <% } else if (role === 'Admin') { %>
+          <!-- YÖNETİCİ ÖZEL SAYFASI -->
+          <div class="card-panel" style="background:var(--color-fog-white);">
+            <h2>👑 Sistem Yöneticisi Özeti</h2>
+            <p>Alumni Portal'ın tam yönetim yetkisine sahipsiniz. Kullanıcı hesaplarını denetleyebilir, rolleri güncelleyebilir ve içerikleri yönetebilirsiniz.</p>
+            <div style="display:flex; gap:12px; margin-top:20px;">
+              <a href="/admin" class="pill-button" style="background:var(--color-blush-peach); color:var(--color-sienna-brown); border-color:var(--color-blush-peach);">Tam Yönetim Paneline Geç →</a>
+              <a href="/users" class="pill-ghost">Tüm Kullanıcılar</a>
+            </div>
+          </div>
+        <% } %>
+      </div>
+
+      <!-- Sağ Taraf: Hızlı Bağlantılar ve Son Duyurular -->
+      <div>
+        <div class="card-panel">
+          <h2>📢 Son Duyurular</h2>
+          <% allNews.forEach(news => { %>
+            <div class="item-row">
+              <div>
+                <strong style="font-size:14px;"><%= news.title %></strong>
+                <div style="color:var(--color-slate-gray); font-size:12px;"><%= news.category %></div>
+              </div>
+            </div>
+          <% }) %>
+          <a href="/announcements" class="text-link" style="margin-top:12px;">Tüm duyurular →</a>
+        </div>
+
+        <div class="card-panel" style="background:var(--color-fog-white);">
+          <h2>⚡ Hızlı İşlemler</h2>
+          <div style="display:grid; gap:10px;">
+            <a href="/job-postings" class="pill-ghost" style="justify-content:flex-start;">🔍 Açık İş &amp; Staj İlanları</a>
+            <a href="/users" class="pill-ghost" style="justify-content:flex-start;">👥 Mezun &amp; Fakülte Ağını Gör</a>
+            <a href="/docs" class="pill-ghost" style="justify-content:flex-start;">📖 Canlı Swagger API</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title || 'Yönetici Paneli | Alumni Portal' %></title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;1,8..60,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/steep.css">
+  <style>
+    .admin-container { max-width: 1140px; margin: 30px auto 80px; }
+    .admin-hero {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 20px;
+      margin-bottom: 30px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--color-border);
+    }
+    .admin-hero h1 { font-size: clamp(36px, 5vw, 50px); margin: 6px 0 0; }
+    .badge-admin {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px !important;
+      background: var(--color-blush-peach) !important;
+      color: var(--color-sienna-brown) !important;
+      border-radius: var(--radius-pill) !important;
+      font-weight: 500;
+      font-size: 13px !important;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 36px;
+    }
+    .stat-card {
+      background: var(--color-fog-white);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-card);
+      padding: 22px;
+    }
+    .stat-card .eyebrow { color: var(--color-slate-gray); }
+    .stat-card .stat-num {
+      display: block;
+      font-size: 40px;
+      line-height: 1.1;
+      font-family: var(--font-signifier);
+      color: var(--color-ink-black);
+      margin: 8px 0 4px;
+    }
+    .stat-card small { color: var(--color-slate-gray); font-size: 13px; }
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 36px 0 16px;
+    }
+    .section-title h2 { font-size: 26px; margin: 0; }
+    .data-table-wrap {
+      background: var(--color-paper-white);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-card);
+      overflow-x: auto;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.02);
+      margin-bottom: 30px;
+    }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th {
+      background: var(--color-fog-white);
+      padding: 14px 18px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--color-slate-gray);
+      border-bottom: 1px solid var(--color-border);
+    }
+    td {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--color-border);
+      vertical-align: middle;
+      font-size: 14px;
+    }
+    tr:last-child td { border-bottom: none; }
+    .role-tag {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 12px;
+      font-weight: 500;
+      background: var(--color-mist-gray);
+      color: var(--color-ink-black);
+    }
+    .role-Admin { background: #fee2e2; color: #991b1b; }
+    .role-Faculty { background: #e0e7ff; color: #3730a3; }
+    .role-Alumni { background: #dcfce7; color: #166534; }
+    .role-Student { background: #fef3c7; color: #92400e; }
+    .table-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn-sm {
+      min-height: 36px;
+      padding: 0 14px;
+      font-size: 13px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+    }
+    .btn-delete {
+      background: #fee2e2 !important;
+      color: #991b1b !important;
+      border: 1px solid #fca5a5 !important;
+    }
+    .btn-delete:hover {
+      background: #fecaca !important;
+    }
+    .alert-msg {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      color: #166534;
+      padding: 14px 18px;
+      border-radius: var(--radius-card);
+      margin-bottom: 24px;
+      font-size: 14px;
+    }
+    .alert-err {
+      background: #fdf2f2;
+      border: 1px solid #f8b4b4;
+      color: #9b1c1c;
+      padding: 14px 18px;
+      border-radius: var(--radius-card);
+      margin-bottom: 24px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <nav class="nav-wrap" aria-label="Ana gezinme">
+      <a class="brand" href="/" aria-label="Alumni Portal ana sayfa">
+        <span class="brand-icon" aria-hidden="true">🎓</span>
+        <span>Alumni Portal<small class="brand-caption">MEZUN &amp; FAKÜLTE AĞI</small></span>
+      </a>
+      <div class="site-nav">
+        <a href="/">Ana Sayfa</a>
+        <a href="/admin" style="font-weight:600;">Yönetici Paneli</a>
+        <a href="/users">Kullanıcılar</a>
+        <a href="/job-postings">İş İlanları</a>
+        <a href="/announcements">Duyurular</a>
+        <a href="/logout" class="pill-ghost" style="color:#b91c1c;">Çıkış Yap</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="admin-container">
+    <div class="admin-hero">
+      <div>
+        <span class="badge-admin">👑 Yönetici (Admin) Modu</span>
+        <h1>Yönetim Paneli</h1>
+        <p style="color:var(--color-slate-gray); margin:6px 0 0;">Platform verilerini denetleyin, rolleri atayın ve kayıtları düzenleyin.</p>
+      </div>
+      <div>
+        <% if (currentUser) { %>
+          <small style="color:var(--color-slate-gray); display:block; text-align:right;">Giriş yapan: <strong><%= currentUser.name %></strong> (<%= currentUser.email %>)</small>
+        <% } %>
+      </div>
+    </div>
+
+    <% if (message) { %>
+      <div class="alert-msg"><%= message %></div>
+    <% } %>
+    <% if (error) { %>
+      <div class="alert-err"><%= error %></div>
+    <% } %>
+
+    <!-- İstatistik Kartları -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <span class="eyebrow">TOPLAM KULLANICI</span>
+        <strong class="stat-num"><%= stats.totalUsers %></strong>
+        <small>Mezun: <%= stats.roleCounts.Alumni || 0 %> &middot; Hoca: <%= stats.roleCounts.Faculty || 0 %> &middot; Öğrenci: <%= stats.roleCounts.Student || 0 %></small>
+      </div>
+      <div class="stat-card">
+        <span class="eyebrow">DUYURULAR</span>
+        <strong class="stat-num"><%= stats.totalAnnouncements %></strong>
+        <small>Akademik &amp; genel duyurular</small>
+      </div>
+      <div class="stat-card">
+        <span class="eyebrow">İŞ &amp; STAJ İLANLARI</span>
+        <strong class="stat-num"><%= stats.activeJobs %> <span style="font-size:20px; color:var(--color-slate-gray);">/ <%= stats.totalJobPostings %></span></strong>
+        <small>Aktif açık ilanlar</small>
+      </div>
+      <div class="stat-card">
+        <span class="eyebrow">BAŞVURULAR</span>
+        <strong class="stat-num"><%= stats.totalApplications %></strong>
+        <small>İlanlara iletilen başvurular</small>
+      </div>
+    </div>
+
+    <!-- 1. Bölüm: Kullanıcılar ve Rol Manipülasyonu -->
+    <div class="section-title">
+      <h2>👤 Kullanıcılar &amp; Rol Yönetimi (Manipulate Users)</h2>
+      <a href="/register" class="pill-ghost btn-sm">+ Yeni Kullanıcı Ekle</a>
+    </div>
+    <div class="data-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Ad Soyad</th>
+            <th>E-posta</th>
+            <th>Mevcut Rol</th>
+            <th>Bölüm</th>
+            <th>Rolü Değiştir (Assign Role)</th>
+            <th>İşlem</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% users.forEach(u => { %>
+            <tr>
+              <td>#<%= u.id %></td>
+              <td><strong><%= u.name %></strong></td>
+              <td><%= u.email %></td>
+              <td><span class="role-tag role-<%= u.role %>"><%= u.role %></span></td>
+              <td><%= u.department %></td>
+              <td>
+                <form method="POST" action="/admin/users/<%= u.id %>/role" style="display:flex; gap:6px; align-items:center;">
+                  <select name="role" style="min-height:36px; padding:4px 8px; font-size:13px; border-radius:10px;">
+                    <% validRoles.forEach(r => { %>
+                      <option value="<%= r %>" <%= u.role === r ? 'selected' : '' %>><%= r %></option>
+                    <% }) %>
+                  </select>
+                  <button type="submit" class="pill-button btn-sm">Ata</button>
+                </form>
+              </td>
+              <td>
+                <form method="POST" action="/admin/users/<%= u.id %>/delete" onsubmit="return confirm('<%= u.name %> kullanıcısını silmek istediğinize emin misiniz?');">
+                  <button type="submit" class="btn-sm btn-delete">Sil</button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 2. Bölüm: İş İlanları Yönetimi -->
+    <div class="section-title">
+      <h2>💼 İş ve Staj İlanları (Manipulate Job Postings)</h2>
+      <a href="/job-postings" class="pill-ghost btn-sm">İlan Sayfası</a>
+    </div>
+    <div class="data-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>İlan Başlığı</th>
+            <th>Şirket / Kurum</th>
+            <th>Durum</th>
+            <th>Konum</th>
+            <th>İşlemler</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% jobPostings.forEach(j => { %>
+            <tr>
+              <td>#<%= j.id %></td>
+              <td><strong><%= j.title %></strong></td>
+              <td><%= j.company %></td>
+              <td>
+                <span class="role-tag" style="<%= j.status === 'Active' ? 'background:#dcfce7; color:#166534;' : 'background:#fee2e2; color:#991b1b;' %>">
+                  <%= j.status %>
+                </span>
+              </td>
+              <td><%= j.location || j.city || '—' %></td>
+              <td>
+                <div class="table-actions">
+                  <form method="POST" action="/admin/job-postings/<%= j.id %>/status">
+                    <button type="submit" class="pill-ghost btn-sm">
+                      <%= j.status === 'Active' ? 'Kapat' : 'Aktifleştir' %>
+                    </button>
+                  </form>
+                  <form method="POST" action="/admin/job-postings/<%= j.id %>/delete" onsubmit="return confirm('Bu ilanı silmek istediğinize emin misiniz?');">
+                    <button type="submit" class="btn-sm btn-delete">Sil</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          <% }) %>
+          <% if (jobPostings.length === 0) { %>
+            <tr><td colspan="6" style="text-align:center; color:var(--color-slate-gray);">Henüz ilan bulunmuyor.</td></tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 3. Bölüm: Duyurular Yönetimi -->
+    <div class="section-title">
+      <h2>📢 Duyurular (Manipulate Announcements)</h2>
+      <a href="/announcements" class="pill-ghost btn-sm">Duyurular Sayfası</a>
+    </div>
+    <div class="data-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Duyuru Başlığı</th>
+            <th>Yazar / Birim</th>
+            <th>Kategori</th>
+            <th>İşlem</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% announcements.forEach(a => { %>
+            <tr>
+              <td>#<%= a.id %></td>
+              <td><strong><%= a.title %></strong></td>
+              <td><%= a.author %></td>
+              <td><span class="role-tag"><%= a.category %></span></td>
+              <td>
+                <form method="POST" action="/admin/announcements/<%= a.id %>/delete" onsubmit="return confirm('Bu duyuruyu silmek istediğinize emin misiniz?');">
+                  <button type="submit" class="btn-sm btn-delete">Sil</button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+          <% if (announcements.length === 0) { %>
+            <tr><td colspan="5" style="text-align:center; color:var(--color-slate-gray);">Henüz duyuru bulunmuyor.</td></tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-bottom">
+      <p>&copy; 2026 Alumni Portal &mdash; Yönetici Paneli</p>
+      <div class="footer-links">
+        <a href="/">Ana Sayfa</a>
+        <a href="/admin">Yönetim</a>
+        <a href="/users">Kullanıcılar</a>
+        <a href="/logout">Çıkış</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

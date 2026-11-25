@@ -12,7 +12,19 @@
   <link rel="stylesheet" href="/steep.css">
 </head>
 <body>
-  <p><a href="/">← Ana sayfa</a></p>
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:10px;">
+    <p style="margin:0;"><a href="/">← Ana sayfa</a> &middot; <a href="/users">Mezunlar</a> &middot; <a href="/job-postings">İlanlar</a></p>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <% if (locals.currentUser) { %>
+        <span class="pill-ghost" style="font-size:13px; padding:4px 12px;">👤 <%= currentUser.name %> (<%= currentUser.role %>)</span>
+        <% if (currentUser.role === 'Admin') { %><a href="/admin" class="pill-button" style="font-size:13px; padding:4px 12px;">👑 Yönetim</a><% } %>
+        <a href="/logout" class="pill-ghost" style="font-size:13px; padding:4px 12px; color:#b91c1c;">Çıkış</a>
+      <% } else { %>
+        <a href="/login" class="pill-ghost" style="font-size:13px; padding:4px 12px;">Giriş Yap</a>
+        <a href="/register" class="pill-button" style="font-size:13px; padding:4px 12px;">Kayıt Ol</a>
+      <% } %>
+    </div>
+  </div>
   <h1>Duyurular</h1>
   <p>Duyuru kayıtları sunucu belleğinde tutulur; sunucu yeniden başladığında başlangıç duyurularına döner.</p>
   <% if (message) { %><p class="message"><%= message %></p><% } %>

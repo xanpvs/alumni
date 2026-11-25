@@ -7,7 +7,8 @@ const { UserStore, VALID_ROLES } = require('../models/user.model');
 const formatUser = (user) => ({
   ...user.toJSON(),
   roleLabel: user.role === 'Faculty' ? 'Akademisyen' :
-    user.role === 'Admin' ? 'Yönetici' : 'Mezun',
+    user.role === 'Admin' ? 'Yönetici' :
+    user.role === 'Student' ? 'Öğrenci' : 'Mezun',
   createdAtFormatted: new Date(user.createdAt).toLocaleDateString('tr-TR', {
     year: 'numeric', month: 'long', day: 'numeric'
   })

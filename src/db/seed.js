@@ -9,9 +9,10 @@ const { AnnouncementFactory } = require('./factories/announcement.factory');
 const { JobPostingFactory } = require('./factories/jobPosting.factory');
 
 const USER_SEED = [
-  { name: 'Berat Çelik', email: 'berat@alumni.edu', role: 'Alumni', department: 'Bilgisayar Mühendisliği' },
-  { name: 'Prof. Dr. Ayşe Yılmaz', email: 'ayse.yilmaz@faculty.edu', role: 'Faculty', department: 'Yazılım Mühendisliği' },
-  { name: 'Emre Kaya', email: 'emre.kaya@alumni.edu', role: 'Alumni', department: 'Elektrik-Elektronik Mühendisliği' },
+  { name: 'Berat Çelik', email: 'berat@alumni.edu', role: 'Admin', department: 'Bilgisayar Mühendisliği', password: 'password123' },
+  { name: 'Prof. Dr. Ayşe Yılmaz', email: 'ayse.yilmaz@faculty.edu', role: 'Faculty', department: 'Yazılım Mühendisliği', password: 'password123' },
+  { name: 'Emre Kaya', email: 'emre.kaya@alumni.edu', role: 'Alumni', department: 'Elektrik-Elektronik Mühendisliği', password: 'password123' },
+  { name: 'Zeynep Demir', email: 'zeynep.demir@student.edu', role: 'Student', department: 'Bilgisayar Mühendisliği', password: 'password123' },
 ];
 
 const ANNOUNCEMENT_SEED = [

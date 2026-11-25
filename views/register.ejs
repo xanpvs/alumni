@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title || 'Kayıt Ol | Alumni Portal' %></title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;1,8..60,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/steep.css">
+  <style>
+    .auth-container {
+      max-width: 680px;
+      margin: 40px auto 80px;
+    }
+    .auth-header {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+    .auth-header h1 {
+      font-size: clamp(38px, 6vw, 54px);
+      margin: 12px 0 8px;
+    }
+    .auth-header p {
+      color: var(--color-slate-gray);
+      font-size: 17px;
+      margin: 0;
+    }
+    .auth-card {
+      background: var(--color-fog-white);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-card);
+      padding: 36px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+    }
+    .form-group {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 600px) {
+      .form-row { grid-template-columns: 1fr; }
+      .auth-card { padding: 24px; }
+    }
+    .form-group label {
+      font-weight: 500;
+      font-size: 14px;
+      color: var(--color-ink-black);
+    }
+    .form-group small {
+      color: var(--color-slate-gray);
+      font-size: 12px;
+    }
+    .role-helper {
+      font-size: 12px;
+      color: var(--color-slate-gray);
+      margin-top: 4px;
+    }
+    .btn-peach {
+      background: var(--color-blush-peach) !important;
+      color: var(--color-sienna-brown) !important;
+      border: 1px solid var(--color-blush-peach) !important;
+      font-weight: 500 !important;
+      width: 100%;
+      min-height: 52px;
+      margin-top: 12px;
+    }
+    .btn-peach:hover {
+      background: #f7d2bd !important;
+      transform: translateY(-1px);
+    }
+    .alert-error {
+      background: #fdf2f2;
+      border: 1px solid #f8b4b4;
+      color: #9b1c1c;
+      padding: 14px 18px;
+      border-radius: var(--radius-input);
+      margin-bottom: 24px;
+      font-size: 14px;
+    }
+    .alert-success {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      color: #166534;
+      padding: 24px;
+      border-radius: var(--radius-card);
+      margin-bottom: 28px;
+    }
+    .alert-success h3 {
+      color: #166534;
+      font-family: var(--font-signifier);
+      margin: 0 0 10px;
+      font-size: 24px;
+    }
+    .token-display {
+      background: #ffffff;
+      border: 1px solid #bbf7d0;
+      border-radius: var(--radius-small-card);
+      padding: 14px;
+      margin: 14px 0;
+      font-family: monospace;
+      font-size: 12px;
+      word-break: break-all;
+      color: #1f2937;
+    }
+    .auth-footer {
+      text-align: center;
+      margin-top: 24px;
+      color: var(--color-slate-gray);
+      font-size: 14px;
+    }
+    .auth-footer a {
+      color: var(--color-ink-black);
+      font-weight: 500;
+      text-decoration: underline;
+    }
+    .architecture-box {
+      margin-top: 40px;
+      padding: 24px;
+      border-radius: var(--radius-card);
+      background: var(--color-mist-gray);
+      font-size: 13px;
+      color: var(--color-slate-gray);
+    }
+    .architecture-box strong {
+      color: var(--color-ink-black);
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <nav class="nav-wrap" aria-label="Ana gezinme">
+      <a class="brand" href="/" aria-label="Alumni Portal ana sayfa">
+        <span class="brand-icon" aria-hidden="true">🎓</span>
+        <span>Alumni Portal<small class="brand-caption">MEZUN &amp; FAKÜLTE AĞI</small></span>
+      </a>
+      <div class="site-nav">
+        <a href="/">Ana Sayfa</a>
+        <a href="/users">Kullanıcılar</a>
+        <a href="/job-postings">İş İlanları</a>
+        <a href="/announcements">Duyurular</a>
+        <a href="/login" class="pill-ghost">Giriş Yap</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="auth-container">
+    <div class="auth-header">
+      <p class="eyebrow">HESAP OLUŞTURMA &middot; AUTHENTICATION</p>
+      <h1>Aramıza Katılın</h1>
+      <p>Mezunlar, akademisyenler ve öğrenciler için merkezi akademik iş birliği platformu.</p>
+    </div>
+
+    <% if (error) { %>
+      <div class="alert-error" role="alert">
+        <strong>Hata:</strong> <%= error %>
+      </div>
+    <% } %>
+
+    <% if (success) { %>
+      <div class="alert-success" role="status">
+        <h3>🎉 <%= success.message %></h3>
+        <p>Hesabınız başarıyla oluşturuldu. Aşağıda istemci oturumunuz için üretilen Bearer kimlik belirteci (Auth Token) yer almaktadır:</p>
+        <div class="token-display">
+          <strong>Bearer Token:</strong><br>
+          <%= success.token %>
+        </div>
+        <p><small>Rolünüz: <strong><%= success.user.role %></strong> | E-posta: <strong><%= success.user.email %></strong></small></p>
+        <div style="display:flex; gap:12px; margin-top:16px;">
+          <a href="/users" class="pill-button">Kullanıcı Listesine Git</a>
+          <a href="/login" class="pill-ghost">Giriş Yap</a>
+        </div>
+      </div>
+    <% } else { %>
+
+      <div class="auth-card">
+        <form method="POST" action="/register" novalidate>
+          <div class="form-group">
+            <label for="name">Ad Soyad *</label>
+            <input type="text" id="name" name="name" value="<%= form.name || '' %>" placeholder="Örn: Berat Çelik" required autofocus>
+            <small>Resmî adınız ve soyadınız.</small>
+          </div>
+
+          <div class="form-group">
+            <label for="email">E-posta Adresi *</label>
+            <input type="email" id="email" name="email" value="<%= form.email || '' %>" placeholder="isim@domain.com veya universite.edu.tr" required>
+            <small>Sistemde tekil olmalıdır; bildirimler ve giriş için kullanılır.</small>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="role">Sistemdeki Rolünüz *</label>
+              <select id="role" name="role" required>
+                <% roles.forEach(r => { %>
+                  <option value="<%= r.value %>" <%= (form.role === r.value || (!form.role && r.value === 'Alumni')) ? 'selected' : '' %>>
+                    <%= r.label %>
+                  </option>
+                <% }) %>
+              </select>
+              <div class="role-helper" id="role-helper">Mezun: İş/staj ilanı açabilir, mezunlar ve hocalarla iletişim kurabilir.</div>
+            </div>
+
+            <div class="form-group">
+              <label for="graduationYear">Mezuniyet / Beklenen Yıl</label>
+              <input type="number" id="graduationYear" name="graduationYear" value="<%= form.graduationYear || '' %>" placeholder="Örn: 2024" min="1950" max="2035">
+              <small>Öğrenciler için beklenen mezuniyet yılı.</small>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="department">Bölüm / Anabilim Dalı</label>
+            <input type="text" id="department" name="department" value="<%= form.department || '' %>" placeholder="Örn: Bilgisayar Mühendisliği">
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="password">Şifre *</label>
+              <input type="password" id="password" name="password" placeholder="En az 6 karakter" required minlength="6">
+            </div>
+
+            <div class="form-group">
+              <label for="confirmPassword">Şifre Tekrarı *</label>
+              <input type="password" id="confirmPassword" name="confirmPassword" placeholder="Şifrenizi doğrulayın" required minlength="6">
+            </div>
+          </div>
+
+          <button type="submit" class="pill-button btn-peach">Hesabımı Oluştur</button>
+        </form>
+
+        <div class="auth-footer">
+          Zaten bir hesabınız var mı? <a href="/login">Giriş Yapın</a>
+        </div>
+      </div>
+
+    <% } %>
+
+    <div class="architecture-box">
+      <strong>🛡️ Mimari Notu (Authentication & Authorization):</strong><br>
+      Tahtadaki Client-Server şemasına uygun olarak, kayıt işlemi sırasında parolanız <code>crypto.scryptSync</code> ile tuzlanarak hash'lenir. Başarılı kayıtta sunucu tarafından imzalı bir <strong>Bearer Token</strong> üretilip istemciye teslim edilir. Yetkilendirilmiş API isteklerinde <code>Authorization: Bearer &lt;token&gt;</code> başlığı kullanılır.
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-bottom">
+      <p>&copy; 2026 Alumni Portal &mdash; Tüm Hakları Saklıdır.</p>
+      <div class="footer-links">
+        <a href="/">Ana Sayfa</a>
+        <a href="/register">Kayıt Ol</a>
+        <a href="/login">Giriş Yap</a>
+        <a href="/docs">Swagger API</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const roleSelect = document.getElementById('role');
+    const roleHelper = document.getElementById('role-helper');
+    if (roleSelect && roleHelper) {
+      const descriptions = {
+        'Alumni': 'Mezun: İş/staj ilanı açabilir, mezunlar ve hocalarla iletişim kurabilir.',
+        'Faculty': 'Akademisyen / Hoca: Duyuru yayınlayabilir, akademik proje/staj ilanları açabilir.',
+        'Student': 'Öğrenci: İlanlara başvurabilir, etkinlik duyurularını ve mentörleri takip edebilir.'
+      };
+      roleSelect.addEventListener('change', () => {
+        roleHelper.textContent = descriptions[roleSelect.value] || '';
+      });
+    }
+  </script>
+</body>
+</html>

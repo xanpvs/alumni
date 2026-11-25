@@ -12,6 +12,7 @@ A robust backend service and RESTful API for the **Alumni Portal** platform. Thi
 - [🎯 Proje Amacı](#-project-purpose)
 - [🛠 Teknoloji Yığını](#-tech-stack)
 - [🛡️ Guardian & Hata Yönetimi](#️-middleware--hata-yönetim-mimarisi-guardian--logging)
+- [🔐 Kimlik Doğrulama & Yetkilendirme (Auth & Roles)](#-kimlik-doğrulama--yetkilendirme-auth--roles)
 - [📖 Swagger API Dokümantasyonu](#-canlı--dinamik-api-dokümantasyonu-swagger-ui)
 - [📡 API Uç Noktaları](#-api-endpoints)
 - [📁 Proje Dizin Yapısı](#-project-structure)
@@ -68,6 +69,41 @@ Uygulama, istek yaşam döngüsünü izleyen ve hataları yöneten katmanlı bir
 
 ---
 
+## 🔐 Kimlik Doğrulama & Yetkilendirme (Auth & Roles)
+
+Alumni Portal, modern stateless Bearer Token (HMAC-SHA256 JWT) ve HttpOnly cookie mekanizmaları ile korunan katmanlı bir kimlik doğrulama ve rol tabanlı yetkilendirme (RBAC) mimarisine sahiptir:
+
+```
+    Client (Browser / Postman / Mobile)                  Server (Express API)
+             │                                                    │
+             │─── 1. POST /login (username/email + password) ────▶│ (Verify credentials & hash)
+             │                                                    │ (Generate Bearer Token)
+             │◀── 2. Response 200 OK + { token, user } ───────────│
+             │                                                    │
+             │─── 3. Request (Headers: Authorization: Bearer <t>)▶│ (Verify token signature)
+             │                                                    │ (Extract userId & role)
+             │                                                    │ (Enforce RBAC rules)
+             │◀── 4. Response 200 OK (Protected Resource) ────────│
+```
+
+### 1. Sistem Rolleri ve Yetki Kapsamı
+- 👑 **Admin (Yönetici):** Tam sistem denetimi, kullanıcı rolleri atama/değiştirme, veri silme ve manipülasyon (`/admin`).
+- 🏛️ **Faculty (Akademisyen / Hoca):** Bölüm duyuruları yayınlama, akademik staj/araştırma ilanları açma, başvuruları inceleme.
+- 💼 **Alumni (Mezun):** Sektörel iş/staj ilanları paylaşma, ilan başvurularını değerlendirme, mezunlar ve hocalarla iletişim kurma.
+- 🎓 **Student (Öğrenci):** İş ve staj ilanlarını listeleme, doğrudan başvuru yapma, fakülte duyurularını ve mentörleri takip etme.
+
+### 2. Güvenlik ve Auth Middleware Yapısı (`src/middleware/auth.middleware.js`)
+- **`attachUser`:** Her istekte `Authorization: Bearer <token>` başlığını veya HttpOnly `token` çerezini okur; geçerliyse `req.user` ve EJS görünümleri için `res.locals.currentUser` nesnelerini doldurur.
+- **`requireAuth`:** Oturumu zorunlu kılar; API isteklerinde 401 JSON dönerken, web isteklerini doğrudan `/login` sayfasına yönlendirir.
+- **`requireRole(...roles)`:** Rol koruması sağlar; yetkisi olmayan kullanıcıları 403 Forbidden ile engeller.
+
+### 3. Kullanıcıya Özel Sayfalar ve Dinamik Menü
+- **`/dashboard`:** Giriş yapan kullanıcının rolüne (`Student`, `Alumni`, `Faculty`, `Admin`) göre otomatik olarak özelleştirilmiş gösterge paneli ve başvuru takip sayfası sunar.
+- **Dinamik Navigasyon:** Hem sunucu taraflı EJS görünümlerinde hem de istemci tarafında (`public/index.html`), kullanıcının oturum ve rol durumuna göre menü öğeleri (Örn: Admin için `👑 Yönetici Paneli`, Öğrenci için `Staj Fırsatları`, `Çıkış Yap`) dinamik olarak oluşturulur.
+- **Yönetici Paneli (`/admin`):** Yalnızca `Admin` rolüne sahip kullanıcılara açıktır; kullanıcı rolleri atama (`assign admin role`) ve veri silme/güncelleme imkanı sağlar.
+
+---
+
 ## 📖 Canlı & Dinamik API Dokümantasyonu (Swagger UI)
 
 OpenAPI 3.0 dokümantasyonu uygulama açılırken kaynak dosyalardaki `@swagger` açıklamalarından üretilir:
@@ -86,6 +122,16 @@ OpenAPI 3.0 dokümantasyonu uygulama açılırken kaynak dosyalardaki `@swagger`
 | `GET` | `/api/swagger.json` | OpenAPI 3.0 JSON Şeması | *None* | `JSON` |
 | `GET` | `/api/health` | API health check and server status | *None* | JSON |
 | `GET` | `/404` | Generic 404 Hata Sayfası | *None* | `HTML view` |
+| `GET/POST` | `/register` | Kayıt ol sayfası ve form işleme (Steep UI) | Form alanları | `HTML view` |
+| `GET/POST` | `/login` | Giriş yap sayfası ve form işleme | Form alanları | `HTML view` |
+| `GET/POST` | `/logout` | Oturumu sonlandırma ve çerez temizleme | *None* | `Redirect` / `JSON` |
+| `GET` | `/dashboard` | Kullanıcı rolüne özel çalışma alanı (Student, Alumni, Faculty, Admin) | *None* | `HTML view` |
+| `GET` | `/admin` | Yönetici paneli ve veri manipülasyonu (Yalnızca Admin) | *None* | `HTML view` |
+| `POST` | `/admin/users/:id/role` | Kullanıcıya admin veya başka rol atama | Form alanları | `Redirect` |
+| `POST` | `/api/auth/register` | Yeni kullanıcı kaydı ve Bearer token üretimi | JSON | JSON |
+| `POST` | `/api/auth/login` | Kimlik doğrulama (credentials -> token) | JSON | JSON |
+| `POST` | `/api/auth/logout` | API oturum belirtecini temizleme | *None* | JSON |
+| `GET` | `/api/auth/me` | Korumalı kullanıcı profili (req + token -> response) | Bearer Token | JSON |
 | `GET` | `/users` | Kullanıcı listesi ve form arayüzü | *None* | `HTML view` |
 | `POST` | `/users` | Arayüzden kullanıcı oluştur | Form alanları | `HTML view` |
 | `GET/PUT/PATCH/DELETE` | `/users/:id` | Kullanıcı detay, güncelleme veya silme | Form alanları | `HTML view` |
@@ -173,6 +219,10 @@ alumni/
 │   └── index.js                    # Express uygulama girişi & middleware pipeline
 ├── views/
 │   ├── users.ejs
+│   ├── register.ejs                # Kayıt sayfası (Steep UI)
+│   ├── login.ejs                   # Giriş sayfası
+│   ├── admin.ejs                   # Yönetici kontrol & manipülasyon paneli
+│   ├── dashboard.ejs               # Kullanıcı rolüne özel çalışma alanı (Student/Alumni/Faculty)
 │   ├── announcements.ejs
 │   ├── job-postings.ejs
 │   ├── applications.ejs
@@ -186,10 +236,12 @@ alumni/
 ├── .env.example
 ├── .gitignore
 ├── brand.md                        # Marka kimliği ve logo standartları
+├── ddd.md                          # Domain-Driven Design kullanıcı & rol şartnamesi
 ├── DESIGN.md                       # Steep UI/UX tasarım sistemi (Refero 75fdb89f-ca64-41b3-af36-7a78bd09448e)
 ├── DATA_DESIGN.md                  # Veri mimarisi ve entity belgeleri
 ├── WEEK2_NOTES.md                  # 2. Hafta çalışma notları
 ├── WEEK3_NOTES.md                  # 3. Hafta çalışma notları (Middleware, Guardian, Rules)
+├── WEEK4_NOTES.md                  # 4. Hafta çalışma notları (Auth, Roles, Token, Register)
 └── README.md
 ```
 

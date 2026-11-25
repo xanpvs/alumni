@@ -29,6 +29,10 @@ const swaggerOptions = {
     ],
     tags: [
       {
+        name: 'Authentication',
+        description: 'Kullanıcı kaydı (register), kimlik doğrulama (login) ve JWT Bearer token yönetimi'
+      },
+      {
         name: 'Users',
         description: 'MySQL üzerinde kalıcı kullanıcı kayıt, listeleme, güncelleme ve silme (CRUD) işlemleri'
       },
@@ -76,7 +80,7 @@ const swaggerOptions = {
             },
             role: {
               type: 'string',
-              enum: ['Alumni', 'Faculty', 'Admin'],
+              enum: ['Alumni', 'Faculty', 'Student', 'Admin'],
               example: 'Alumni',
               description: 'Kullanıcı rolü'
             },
@@ -84,6 +88,11 @@ const swaggerOptions = {
               type: 'string',
               example: 'Bilgisayar Mühendisliği',
               description: 'Bölüm veya akademik departman'
+            },
+            graduationYear: {
+              type: 'integer',
+              example: 2024,
+              description: 'Mezuniyet veya beklenen mezuniyet yılı'
             },
             createdAt: {
               type: 'string',
@@ -203,6 +212,14 @@ const swaggerOptions = {
               example: 'Hata açıklaması'
             }
           }
+        }
+      },
+      securitySchemes: {
+        bearerAuth: {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+          description: "Giriş yapıldığında elde edilen JWT belirteci. Format: 'Bearer <token>'"
         }
       }
     }

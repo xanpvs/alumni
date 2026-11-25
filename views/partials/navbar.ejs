@@ -1,0 +1,40 @@
+<header class="site-header">
+  <nav class="nav-wrap" aria-label="Ana gezinme">
+    <a class="brand" href="/" aria-label="Alumni Portal ana sayfa">
+      <span class="brand-icon" aria-hidden="true">🎓</span>
+      <span>Alumni Portal<small class="brand-caption">MEZUN &amp; FAKÜLTE AĞI</small></span>
+    </a>
+    <div class="site-nav" id="site-nav">
+      <a href="/">Ana Sayfa</a>
+      <a href="/job-postings">İş &amp; Staj</a>
+      <a href="/announcements">Duyurular</a>
+      <a href="/users">Mezun Ağı</a>
+
+      <% if (locals.currentUser) { %>
+        <!-- Rol Bazlı Dinamik Menü Öğeleri -->
+        <% if (currentUser.role === 'Admin') { %>
+          <a href="/admin" style="color:var(--color-sienna-brown); font-weight:600;">👑 Yönetim</a>
+        <% } else if (currentUser.role === 'Faculty') { %>
+          <a href="/announcements" style="font-weight:500;">📢 Duyuru Ekle</a>
+          <a href="/applications" style="font-weight:500;">📋 Başvurular</a>
+        <% } else if (currentUser.role === 'Alumni') { %>
+          <a href="/job-postings" style="font-weight:500;">💼 İlan Ver</a>
+          <a href="/applications" style="font-weight:500;">İlan Başvuruları</a>
+        <% } else if (currentUser.role === 'Student') { %>
+          <a href="/job-postings" style="font-weight:500;">🔍 Staj Ara</a>
+          <a href="/applications" style="font-weight:500;">Başvurularım</a>
+        <% } %>
+
+        <a href="/dashboard" style="font-weight:500;">Profilim</a>
+        <span class="pill-ghost" style="padding:4px 12px; font-size:13px; cursor:default;">
+          👤 <%= currentUser.name %> (<%= currentUser.role %>)
+        </span>
+        <a href="/logout" class="pill-ghost" style="color:#b91c1c; border-color:#fca5a5;">Çıkış</a>
+      <% } else { %>
+        <!-- Giriş Yapmamış Ziyaretçi Menüsü -->
+        <a href="/login" class="pill-ghost">Giriş Yap</a>
+        <a href="/register" class="pill-button">Kayıt Ol</a>
+      <% } %>
+    </div>
+  </nav>
+</header>
