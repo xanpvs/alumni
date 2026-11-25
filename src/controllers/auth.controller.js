@@ -9,8 +9,6 @@ const { UserStore, VALID_ROLES, isValidEmail } = require('../models/user.model')
 const { generateToken } = require('../utils/token');
 
 const ROLE_OPTIONS = [
-  { value: 'Alumni', label: 'Mezun (Alumni)', description: 'İş/staj ilanı açabilir, mezunlar ve hocalarla iletişim kurabilir.' },
-  { value: 'Faculty', label: 'Akademisyen / Hoca (Faculty)', description: 'Duyuru yayınlayabilir, akademik proje/staj ilanları açabilir.' },
   { value: 'Student', label: 'Öğrenci (Student)', description: 'İlanlara başvurabilir, etkinlik duyurularını ve mentörleri takip edebilir.' }
 ];
 
@@ -74,7 +72,8 @@ const processRegister = async (req, res) => {
     });
   }
 
-  const selectedRole = role && VALID_ROLES.includes(role) ? role : 'Alumni';
+  // Public signup must never accept a caller-selected privileged role.
+  const selectedRole = 'Student';
 
   const result = await UserStore.create({
     name: name.trim(),
@@ -215,7 +214,8 @@ const apiRegister = async (req, res) => {
     return res.status(400).json({ success: false, error: 'Şifre ve şifre onayı eşleşmiyor.' });
   }
 
-  const selectedRole = role && VALID_ROLES.includes(role) ? role : 'Alumni';
+  // Public signup must never accept a caller-selected privileged role.
+  const selectedRole = 'Student';
 
   const result = await UserStore.create({
     name: name.trim(),

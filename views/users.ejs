@@ -62,6 +62,7 @@
     </section>
   <% } %>
 
+  <% if (currentUser && currentUser.role === 'Admin') { %>
   <section class="panel">
     <h2>Yeni kullanıcı ekle</h2>
     <form method="post" action="/users" class="grid">
@@ -72,6 +73,7 @@
       <button type="submit">Kullanıcı ekle</button>
     </form>
   </section>
+  <% } %>
 
   <section class="panel">
     <h2>Kayıtlı kullanıcılar</h2>
@@ -84,6 +86,7 @@
               <td><a href="/users/<%= user.id %>"><%= user.name %></a></td>
               <td><%= user.email %></td><td><%= user.roleLabel %></td><td><%= user.department %></td><td><%= user.createdAtFormatted %></td>
               <td class="actions">
+                <% if (currentUser && currentUser.role === 'Admin') { %>
                 <form data-method="PUT" action="/users/<%= user.id %>" class="grid">
                   <h3>Tam düzenle (PUT)</h3>
                   <label>Ad<input name="name" value="<%= user.name %>" required></label>
@@ -99,6 +102,7 @@
                 <form data-method="DELETE" action="/users/<%= user.id %>">
                   <button class="danger" type="submit">Sil</button>
                 </form>
+                <% } else { %><span>Salt okunur</span><% } %>
               </td>
             </tr>
           <% }) %>

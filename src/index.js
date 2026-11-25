@@ -11,7 +11,7 @@ const announcementRoutes = require('./routes/announcements.routes');
 const jobPostingWebRoutes = require('./routes/jobPostings.routes');
 const applicationWebRoutes = require('./routes/applications.routes');
 const { seedDatabase } = require('./db/seed');
-const { logger, guardian404, guardian5xx, attachUser } = require('./middleware');
+const { logger, guardian404, guardian5xx, attachUser, requireAuth, requireRole } = require('./middleware');
 
 const app = express();
 app.set('view engine', 'ejs');
@@ -31,7 +31,13 @@ app.use(attachUser);
 // Mount web interface CRUD routes and modular API routes.
 app.use('/', authWebRoutes);
 app.use('/admin', adminRoutes);
-app.use('/users', userRoutes);
+// Kullanıcı paneli salt okunur erişime açıktır; değişiklikleri yalnızca Admin yapabilir.
+app.use('/users', requireAuth, (req, res, next) => {
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+    return requireRole('Admin')(req, res, next);
+  }
+  next();
+}, userRoutes);
 app.use('/announcements', announcementRoutes);
 app.use('/job-postings', jobPostingWebRoutes);
 app.use('/applications', applicationWebRoutes);

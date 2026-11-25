@@ -132,11 +132,12 @@ OpenAPI 3.0 dokümantasyonu uygulama açılırken kaynak dosyalardaki `@swagger`
 | `POST` | `/api/auth/login` | Kimlik doğrulama (credentials -> token) | JSON | JSON |
 | `POST` | `/api/auth/logout` | API oturum belirtecini temizleme | *None* | JSON |
 | `GET` | `/api/auth/me` | Korumalı kullanıcı profili (req + token -> response) | Bearer Token | JSON |
-| `GET` | `/users` | Kullanıcı listesi ve form arayüzü | *None* | `HTML view` |
-| `POST` | `/users` | Arayüzden kullanıcı oluştur | Form alanları | `HTML view` |
-| `GET/PUT/PATCH/DELETE` | `/users/:id` | Kullanıcı detay, güncelleme veya silme | Form alanları | `HTML view` |
-| `GET/POST` | `/api/users` | Kullanıcıları listele veya yeni kullanıcı oluştur | JSON | JSON |
-| `GET/PUT/PATCH/DELETE` | `/api/users/:id` | Kullanıcıyı oku, güncelle veya sil | JSON | JSON |
+| `GET` | `/users` | Giriş yapanlar için salt okunur kullanıcı listesi | Oturum | `HTML view` |
+| `POST` | `/users` | Kullanıcı oluştur (Yalnızca Admin) | Form alanları | `HTML view` |
+| `GET/PUT/PATCH/DELETE` | `/users/:id` | Kullanıcıyı oku veya değiştir (değişiklikler yalnızca Admin) | Oturum / Form alanları | `HTML view` |
+| `GET` | `/api/users` | Giriş yapanlar için kullanıcı listesi | Bearer Token | JSON |
+| `POST` | `/api/users` | Kullanıcı oluştur (Yalnızca Admin) | Bearer Token + JSON | JSON |
+| `GET/PUT/PATCH/DELETE` | `/api/users/:id` | Kullanıcıyı oku veya değiştir (değişiklikler yalnızca Admin) | Bearer Token + JSON | JSON |
 | `GET/POST` | `/announcements` | Duyuru arayüzü ve oluşturma | Form alanları | `HTML view` |
 | `GET/PUT/PATCH/DELETE` | `/announcements/:id` | Duyuru detay/düzenle/sil | Form alanları | `HTML view` |
 | `GET/POST` | `/api/announcements` | Duyuruları listele veya oluştur | JSON | JSON |

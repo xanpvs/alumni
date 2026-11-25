@@ -2,6 +2,10 @@ const express = require('express');
 const router = express.Router();
 const ApiUserController = require('../../controllers/apiUser.controller');
 const asyncHandler = require('../async-handler');
+const { requireAuth, requireRole } = require('../../middleware/auth.middleware');
+
+// User records are visible to signed-in users; changes are Admin-only below.
+router.use(requireAuth);
 
 /**
  * @swagger
@@ -92,7 +96,7 @@ router.get('/:id', asyncHandler(ApiUserController.getById));
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.post('/', asyncHandler(ApiUserController.create));
+router.post('/', requireRole('Admin'), asyncHandler(ApiUserController.create));
 
 /**
  * @swagger
@@ -129,7 +133,7 @@ router.post('/', asyncHandler(ApiUserController.create));
  *       409:
  *         description: E-posta adresi başka bir kullanıcı tarafından kullanılıyor.
  */
-router.put('/:id', asyncHandler(ApiUserController.update));
+router.put('/:id', requireRole('Admin'), asyncHandler(ApiUserController.update));
 
 /**
  * @swagger
@@ -166,7 +170,7 @@ router.put('/:id', asyncHandler(ApiUserController.update));
  *       409:
  *         description: E-posta adresi başka bir kullanıcı tarafından kullanılıyor.
  */
-router.patch('/:id', asyncHandler(ApiUserController.patch));
+router.patch('/:id', requireRole('Admin'), asyncHandler(ApiUserController.patch));
 
 /**
  * @swagger
@@ -195,6 +199,6 @@ router.patch('/:id', asyncHandler(ApiUserController.patch));
  *       404:
  *         description: Kullanıcı bulunamadı.
  */
-router.delete('/:id', asyncHandler(ApiUserController.remove));
+router.delete('/:id', requireRole('Admin'), asyncHandler(ApiUserController.remove));
 
 module.exports = router;

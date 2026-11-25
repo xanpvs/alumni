@@ -18,8 +18,8 @@ const asyncHandler = require('../async-handler');
  * @swagger
  * /api/auth/register:
  *   post:
- *     summary: Yeni Kullanıcı Kaydı (API)
- *     description: İstemcinin gönderdiği kayıt verilerini doğrular, parolayı hash'ler ve Bearer token üretip döner.
+ *     summary: Öğrenci Hesabı Kaydı (API)
+ *     description: Kaydı Student rolüyle oluşturur. Diğer roller yalnızca Admin tarafından atanır.
  *     tags: [Authentication]
  *     requestBody:
  *       required: true
@@ -46,10 +46,6 @@ const asyncHandler = require('../async-handler');
  *               confirmPassword:
  *                 type: string
  *                 example: securePassword123
- *               role:
- *                 type: string
- *                 enum: [Alumni, Faculty, Student, Admin]
- *                 example: Alumni
  *               department:
  *                 type: string
  *                 example: Bilgisayar Mühendisliği
