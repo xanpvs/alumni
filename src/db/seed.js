@@ -13,6 +13,7 @@ const USER_SEED = [
   { name: 'Prof. Dr. Ayşe Yılmaz', email: 'ayse.yilmaz@faculty.edu', role: 'Faculty', department: 'Yazılım Mühendisliği', password: 'password123' },
   { name: 'Emre Kaya', email: 'emre.kaya@alumni.edu', role: 'Alumni', department: 'Elektrik-Elektronik Mühendisliği', password: 'password123' },
   { name: 'Zeynep Demir', email: 'zeynep.demir@student.edu', role: 'Student', department: 'Bilgisayar Mühendisliği', password: 'password123' },
+  { name: 'Berat Ergün', email: 'berat.ergun@ogr.iu.edu.tr', role: 'Admin', department: 'Yönetim Bilişim Sistemleri', graduationYear: 2027, password: 'password123' },
 ];
 
 const ANNOUNCEMENT_SEED = [

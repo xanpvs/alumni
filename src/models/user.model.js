@@ -231,6 +231,16 @@ let memoryUsers = [
     graduationYear: 2027,
     password: hashPassword('password123'),
     createdAt: '2026-10-01T09:00:00.000Z'
+  }),
+  new User({
+    id: 5,
+    name: 'Berat Ergün',
+    email: 'berat.ergun@ogr.iu.edu.tr',
+    role: 'Admin',
+    department: 'Yönetim Bilişim Sistemleri',
+    graduationYear: 2027,
+    password: hashPassword('password123'),
+    createdAt: '2026-11-25T12:18:05.855Z'
   })
 ];
 
