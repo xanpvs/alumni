@@ -5,20 +5,21 @@
 
 'use strict';
 
-const { UserStore, VALID_ROLES } = require('../models/user.model');
-const { AnnouncementStore } = require('../models/announcement.model');
-const { JobPostingStore } = require('../models/jobPosting.model');
-const { ApplicationStore } = require('../models/application.model');
+const userService = require('../services/user.service');
+const announcementService = require('../services/announcement.service');
+const jobPostingService = require('../services/jobPosting.service');
+const applicationService = require('../services/application.service');
+const { VALID_ROLES } = userService;
 
 /**
  * GET /admin - Admin ana paneli ve veri manipülasyon arayüzü
  */
 const getDashboard = async (req, res) => {
   const [users, announcements, jobPostings, applications] = await Promise.all([
-    UserStore.getAll(),
-    AnnouncementStore.getAll(),
-    JobPostingStore.getAll(),
-    ApplicationStore.getAll()
+    userService.getAllUsers(),
+    announcementService.getAllAnnouncements(),
+    jobPostingService.getAllJobPostings(),
+    applicationService.getAllApplications()
   ]);
 
   const roleCounts = users.reduce((acc, u) => {
@@ -56,11 +57,7 @@ const updateUserRole = async (req, res) => {
   const id = Number(req.params.id);
   const { role } = req.body || {};
 
-  if (!VALID_ROLES.includes(role)) {
-    return res.redirect(`/admin?error=${encodeURIComponent('Geçersiz rol seçildi.')}`);
-  }
-
-  const result = await UserStore.patch(id, { role });
+  const result = await userService.updateUserRole(id, role);
   if (!result.success) {
     return res.redirect(`/admin?error=${encodeURIComponent(result.error)}`);
   }
@@ -77,7 +74,7 @@ const deleteUser = async (req, res) => {
     return res.redirect(`/admin?error=${encodeURIComponent('Kendi yönetici hesabınızı silemezsiniz.')}`);
   }
 
-  const result = await UserStore.delete(id);
+  const result = await userService.deleteUser(id);
   if (!result.success) {
     return res.redirect(`/admin?error=${encodeURIComponent(result.error)}`);
   }
@@ -90,7 +87,7 @@ const deleteUser = async (req, res) => {
  */
 const deleteAnnouncement = async (req, res) => {
   const id = Number(req.params.id);
-  const result = await AnnouncementStore.delete(id);
+  const result = await announcementService.deleteAnnouncement(id);
   if (!result.success) {
     return res.redirect(`/admin?error=${encodeURIComponent(result.error)}`);
   }
@@ -102,18 +99,12 @@ const deleteAnnouncement = async (req, res) => {
  */
 const toggleJobStatus = async (req, res) => {
   const id = Number(req.params.id);
-  const current = await JobPostingStore.getById(id);
-  if (!current.success) {
-    return res.redirect(`/admin?error=${encodeURIComponent(current.error)}`);
-  }
-
-  const newStatus = current.jobPosting.status === 'Active' ? 'Closed' : 'Active';
-  const result = await JobPostingStore.patch(id, { status: newStatus });
+  const result = await jobPostingService.toggleJobPostingStatus(id);
   if (!result.success) {
     return res.redirect(`/admin?error=${encodeURIComponent(result.error)}`);
   }
 
-  return res.redirect(`/admin?message=${encodeURIComponent(`İlan durumu ${newStatus} olarak güncellendi.`)}`);
+  return res.redirect(`/admin?message=${encodeURIComponent(`İlan durumu ${result.newStatus} olarak güncellendi.`)}`);
 };
 
 /**
@@ -121,7 +112,7 @@ const toggleJobStatus = async (req, res) => {
  */
 const deleteJobPosting = async (req, res) => {
   const id = Number(req.params.id);
-  const result = await JobPostingStore.delete(id);
+  const result = await jobPostingService.deleteJobPosting(id);
   if (!result.success) {
     return res.redirect(`/admin?error=${encodeURIComponent(result.error)}`);
   }
@@ -132,10 +123,10 @@ const deleteJobPosting = async (req, res) => {
 
 const apiGetStats = async (req, res) => {
   const [users, announcements, jobPostings, applications] = await Promise.all([
-    UserStore.getAll(),
-    AnnouncementStore.getAll(),
-    JobPostingStore.getAll(),
-    ApplicationStore.getAll()
+    userService.getAllUsers(),
+    announcementService.getAllAnnouncements(),
+    jobPostingService.getAllJobPostings(),
+    applicationService.getAllApplications()
   ]);
 
   return res.status(200).json({
@@ -152,11 +143,7 @@ const apiGetStats = async (req, res) => {
 const apiUpdateUserRole = async (req, res) => {
   const id = Number(req.params.id);
   const { role } = req.body || {};
-  if (!VALID_ROLES.includes(role)) {
-    return res.status(400).json({ success: false, error: 'Geçersiz rol.' });
-  }
-
-  const result = await UserStore.patch(id, { role });
+  const result = await userService.updateUserRole(id, role);
   if (!result.success) {
     return res.status(400).json({ success: false, error: result.error });
   }

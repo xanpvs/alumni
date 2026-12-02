@@ -11,6 +11,7 @@ A robust backend service and RESTful API for the **Alumni Portal** platform. Thi
 ### 📑 İçindekiler & Hızlı Çapalar (Quick Anchors)
 - [🎯 Proje Amacı](#-project-purpose)
 - [🛠 Teknoloji Yığını](#-tech-stack)
+- [🧱 Katmanlı Mimari (Layers) & Out Services (Mail)](#-katmanlı-mimari-layers--out-services)
 - [🛡️ Guardian & Hata Yönetimi](#️-middleware--hata-yönetim-mimarisi-guardian--logging)
 - [🔐 Kimlik Doğrulama & Yetkilendirme (Auth & Roles)](#-kimlik-doğrulama--yetkilendirme-auth--roles)
 - [📖 Swagger API Dokümantasyonu](#-canlı--dinamik-api-dokümantasyonu-swagger-ui)
@@ -40,7 +41,46 @@ The primary objective of the **Alumni Portal** is to bridge the gap between grad
 - **Data Format & Interchange:** [JSON](https://www.json.org/) (JavaScript Object Notation)
 - **Database:** [MySQL](https://www.mysql.com/) (ile in-memory fallback desteği)
 - **Containerization:** [Docker](https://www.docker.com/) & Docker Compose
-- **Architecture:** MVC (Model-View-Controller) + EJS views + Guardian & Logger Middleware
+- **Architecture:** Katmanlı Mimari (Layered Architecture: Routes → Middleware → Controllers → Services → Models/DB) + Out Services (Mail) + EJS views + Guardian & Logger Middleware
+
+---
+
+## 🧱 Katmanlı Mimari (Layers) & Out Services
+
+Alumni Portal backend servisi, sorumlulukların ayrılması (Separation of Concerns) prensibine dayalı **katmanlı bir mimari (Layered Architecture)** ve harici iletişimleri izole eden **Out Services (Dış Servisler)** yapısı ile tasarlanmıştır:
+
+```text
+  Client Request
+       │
+       ▼
+┌─────────────────────────────────────────────────────────────┐
+│ 1. Routing & Presentation Layer (src/routes/, views/)       │  ← URL eşleme, Swagger & EJS şablonları
+├─────────────────────────────────────────────────────────────┤
+│ 2. Middleware Layer (src/middleware/)                       │  ← Logger, Auth/RBAC, 404 & 5xx Guardian
+├─────────────────────────────────────────────────────────────┤
+│ 3. Controller Layer (src/controllers/)                      │  ← HTTP istek/yanıt yönetimi & doğrulama
+├─────────────────────────────────────────────────────────────┤
+│ 4. Service / Business Layer (src/services/)                 │  ← Çekirdek iş mantığı & akış orkestrasyonu
+├──────────────────────────────┬──────────────────────────────┤
+│ 5a. Data Access / Model Layer│ 5b. Out Services Layer       │
+│     (src/models/, src/db/)   │     (src/out-services/)      │
+│     MySQL + In-Memory Store  │     Mailtrap API SDK (Mail)  │
+└──────────────────────────────┴──────────────────────────────┘
+```
+
+### 1. Mimari Katmanlar (Layers)
+- **Routing & Presentation Layer (`src/routes/`, `views/`):** Web ve REST API uç noktalarını tanımlar, gelen istekleri ilgili kontrolcülere yönlendirir ve EJS tabanlı sunucu taraflı görünümleri sunar.
+- **Middleware Layer (`src/middleware/`):** İstek yaşam döngüsü boyunca loglama (`logger`), kimlik çözümleme/yetkilendirme (`auth.middleware`) ve hata yakalama (`guardian404`, `guardian5xx`) işlemlerini yürütür.
+- **Controller Layer (`src/controllers/`):** HTTP parametrelerini ayrıştırır, servis katmanını çağırır ve istemciye uygun durum kodları (JSON veya HTML view) ile yanıt döner.
+- **Service Layer (`src/services/`):** İş kurallarını, veri dönüşümlerini ve birden fazla veri kaynağı ya da dış servis gerektiren operasyonları kontrolcülerden izole ederek yönetir.
+- **Data Access / Model Layer (`src/models/`, `src/db/`):** Varlık şemalarını, alan validasyonlarını, MySQL sorgularını ve bağlantı olmadığında devreye giren in-memory store yedek mekanizmasını barındırır.
+
+### 2. Out Services — Dış Servis Entegrasyonları (`src/out-services/`)
+Uygulamanın dış sistemlerle (e-posta sunucuları, üçüncü parti API'ler vb.) kurduğu giden (outbound) iletişimler çekirdek iş mantığından ayrılarak **Out Services** katmanında konumlandırılır:
+
+- **📧 Mail Out Service (`src/out-services/mail.service.js`):**
+  - Resmi `mailtrap` SDK (`MailtrapClient`) üzerinden sistemdeki e-posta gönderim süreçlerini (**Kayıt / Hoş Geldin**, **Şifre Sıfırlama & Onay**, **İş Başvurusu & Durum Güncellemesi**, **Rol Değişikliği**) tek bir dış servis adaptörüyle yönetir.
+  - Ortam değişkenleri (`.env` üzerinden `MAILTRAP_TOKEN`, `MAILTRAP_SENDER_EMAIL`, `MAILTRAP_SENDER_NAME`, opsiyonel `MAILTRAP_SANDBOX_ID`) ile Mailtrap üzerinden gerçek veya Sandbox e-posta gönderimini destekler; token tanımlı olmayan yerel ortamlarda ise güvenli simülasyon (console/log fallback) modunda çalışarak iş akışını kesintiye uğratmaz.
 
 ---
 
@@ -125,12 +165,16 @@ OpenAPI 3.0 dokümantasyonu uygulama açılırken kaynak dosyalardaki `@swagger`
 | `GET/POST` | `/register` | Kayıt ol sayfası ve form işleme (Steep UI) | Form alanları | `HTML view` |
 | `GET/POST` | `/login` | Giriş yap sayfası ve form işleme | Form alanları | `HTML view` |
 | `GET/POST` | `/logout` | Oturumu sonlandırma ve çerez temizleme | *None* | `Redirect` / `JSON` |
+| `GET/POST` | `/forgot-password` | Şifre sıfırlama talebi ve Mailtrap ile link gönderimi | `email` | `HTML view` |
+| `GET/POST` | `/reset-password` | Tek kullanımlık token ile yeni şifre belirleme | `token`, `password` | `HTML view` |
 | `GET` | `/dashboard` | Kullanıcı rolüne özel çalışma alanı (Student, Alumni, Faculty, Admin) | *None* | `HTML view` |
 | `GET` | `/admin` | Yönetici paneli ve veri manipülasyonu (Yalnızca Admin) | *None* | `HTML view` |
 | `POST` | `/admin/users/:id/role` | Kullanıcıya admin veya başka rol atama | Form alanları | `Redirect` |
-| `POST` | `/api/auth/register` | Yeni kullanıcı kaydı ve Bearer token üretimi | JSON | JSON |
+| `POST` | `/api/auth/register` | Yeni kullanıcı kaydı, Bearer token ve hoş geldin maili | JSON | JSON |
 | `POST` | `/api/auth/login` | Kimlik doğrulama (credentials -> token) | JSON | JSON |
 | `POST` | `/api/auth/logout` | API oturum belirtecini temizleme | *None* | JSON |
+| `POST` | `/api/auth/forgot-password` | Şifre sıfırlama bağlantısını Mailtrap ile gönderme | JSON (`email`) | JSON |
+| `POST` | `/api/auth/reset-password` | Sıfırlama token'ı ile şifre güncelleme ve onay maili | JSON | JSON |
 | `GET` | `/api/auth/me` | Korumalı kullanıcı profili (req + token -> response) | Bearer Token | JSON |
 | `GET` | `/users` | Kullanıcı listesi ve form arayüzü | *None* | `HTML view` |
 | `POST` | `/users` | Arayüzden kullanıcı oluştur | Form alanları | `HTML view` |
@@ -193,7 +237,7 @@ alumni/
 ├── src/
 │   ├── config/
 │   │   └── swagger.js              # Swagger / OpenAPI 3.0 yapılandırması
-│   ├── controllers/                # [Controller] İş mantığı ve HTTP yanıtları
+│   ├── controllers/                # [Controller Layer] HTTP istek ve yanıt yönetimi
 │   │   ├── health.controller.js
 │   │   ├── user.controller.js
 │   │   ├── announcement.controller.js
@@ -212,6 +256,9 @@ alumni/
 │   │   ├── announcement.model.js
 │   │   ├── jobPosting.model.js     # → title max 120, company req, city/desc opt
 │   │   └── application.model.js
+│   ├── services/                   # [Service Layer] İş mantığı ve akış orkestrasyonu
+│   ├── out-services/               # [Out Services] Dış servis entegrasyonları
+│   │   └── mail.service.js         # → Mailtrap API SDK dış servisi (fallback destekli)
 │   ├── routes/                     # [Router] URL eşleme + @swagger
 │   │   └── api/
 │   ├── utils/
@@ -221,6 +268,8 @@ alumni/
 │   ├── users.ejs
 │   ├── register.ejs                # Kayıt sayfası (Steep UI)
 │   ├── login.ejs                   # Giriş sayfası
+│   ├── forgot-password.ejs         # Şifre sıfırlama talebi sayfası
+│   ├── reset-password.ejs          # Yeni şifre belirleme sayfası
 │   ├── admin.ejs                   # Yönetici kontrol & manipülasyon paneli
 │   ├── dashboard.ejs               # Kullanıcı rolüne özel çalışma alanı (Student/Alumni/Faculty)
 │   ├── announcements.ejs

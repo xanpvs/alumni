@@ -171,6 +171,17 @@
           <%= success.token %>
         </div>
         <p><small>Rolünüz: <strong><%= success.user.role %></strong> | E-posta: <strong><%= success.user.email %></strong></small></p>
+        <% if (success.mailResult) { %>
+          <p style="margin-top:8px; font-size:13px;">
+            <% if (success.mailResult.success && !success.mailResult.simulated) { %>
+              📧 <strong>Hoş geldin e-postası gönderildi</strong> (Mailtrap ID: <code><%= (success.mailResult.messageIds || []).join(', ') || 'OK' %></code>)
+            <% } else if (success.mailResult.simulated) { %>
+              📧 <strong>E-posta simülasyon modunda:</strong> <%= success.mailResult.reason %>
+            <% } else { %>
+              ⚠️ <strong>E-posta gönderilemedi:</strong> <%= success.mailResult.error %>
+            <% } %>
+          </p>
+        <% } %>
         <div style="display:flex; gap:12px; margin-top:16px;">
           <a href="/users" class="pill-button">Kullanıcı Listesine Git</a>
           <a href="/login" class="pill-ghost">Giriş Yap</a>

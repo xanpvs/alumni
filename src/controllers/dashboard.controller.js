@@ -5,10 +5,10 @@
 
 'use strict';
 
-const { UserStore } = require('../models/user.model');
-const { JobPostingStore } = require('../models/jobPosting.model');
-const { ApplicationStore } = require('../models/application.model');
-const { AnnouncementStore } = require('../models/announcement.model');
+const userService = require('../services/user.service');
+const jobPostingService = require('../services/jobPosting.service');
+const applicationService = require('../services/application.service');
+const announcementService = require('../services/announcement.service');
 
 /**
  * GET /dashboard - Role-specific user workspace
@@ -18,10 +18,10 @@ const showDashboard = async (req, res) => {
   const userRole = req.user ? req.user.role : 'Alumni';
 
   const [userResult, allJobs, allApps, allNews] = await Promise.all([
-    userId ? UserStore.getById(userId) : Promise.resolve({ success: false }),
-    JobPostingStore.getAll(),
-    ApplicationStore.getAll(),
-    AnnouncementStore.getAll()
+    userId ? userService.getUserById(userId) : Promise.resolve({ success: false }),
+    jobPostingService.getAllJobPostings(),
+    applicationService.getAllApplications(),
+    announcementService.getAllAnnouncements()
   ]);
 
   const user = userResult.success ? userResult.user : (req.user || {});
@@ -77,9 +77,9 @@ const apiDashboard = async (req, res) => {
   const userRole = req.user.role;
 
   const [allJobs, allApps, allNews] = await Promise.all([
-    JobPostingStore.getAll(),
-    ApplicationStore.getAll(),
-    AnnouncementStore.getAll()
+    jobPostingService.getAllJobPostings(),
+    applicationService.getAllApplications(),
+    announcementService.getAllAnnouncements()
   ]);
 
   return res.status(200).json({

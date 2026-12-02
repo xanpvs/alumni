@@ -114,6 +114,67 @@ router.post('/logout', asyncHandler(AuthController.apiLogout));
 
 /**
  * @swagger
+ * /api/auth/forgot-password:
+ *   post:
+ *     summary: Şifre Sıfırlama Talebi (API)
+ *     description: Kayıtlı e-posta adresine Mailtrap üzerinden tek kullanımlık şifre sıfırlama bağlantısı gönderir.
+ *     tags: [Authentication]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - email
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *                 example: berat@alumni.edu
+ *     responses:
+ *       200:
+ *         description: Sıfırlama talebi işlendi.
+ *       400:
+ *         description: Geçersiz e-posta adresi.
+ */
+router.post('/forgot-password', asyncHandler(AuthController.apiForgotPassword));
+
+/**
+ * @swagger
+ * /api/auth/reset-password:
+ *   post:
+ *     summary: Şifre Sıfırlama (API)
+ *     description: E-posta ile gönderilen token ve yeni şifre ile parolayı günceller.
+ *     tags: [Authentication]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - token
+ *               - newPassword
+ *             properties:
+ *               token:
+ *                 type: string
+ *               newPassword:
+ *                 type: string
+ *                 format: password
+ *               confirmPassword:
+ *                 type: string
+ *                 format: password
+ *     responses:
+ *       200:
+ *         description: Şifre güncellendi ve onay e-postası gönderildi.
+ *       400:
+ *         description: Geçersiz veya süresi dolmuş token / geçersiz şifre.
+ */
+router.post('/reset-password', asyncHandler(AuthController.apiResetPassword));
+
+/**
+ * @swagger
  * /api/auth/me:
  *   get:
  *     summary: Token ile Mevcut Kullanıcı Bilgisini Getir

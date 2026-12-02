@@ -5,8 +5,7 @@
 
 'use strict';
 
-const { UserStore, VALID_ROLES, isValidEmail } = require('../models/user.model');
-const { generateToken } = require('../utils/token');
+const authService = require('../services/auth.service');
 
 const ROLE_OPTIONS = [
   { value: 'Alumni', label: 'Mezun (Alumni)', description: 'İş/staj ilanı açabilir, mezunlar ve hocalarla iletişim kurabilir.' },
@@ -31,63 +30,10 @@ const showRegister = (req, res) => {
  * POST /register - Web arayüzünden gelen kayıt formunu işler
  */
 const processRegister = async (req, res) => {
-  const { name, email, password, confirmPassword, role, department, graduationYear } = req.body || {};
-
-  // Form doğrulama
-  if (!name || !name.trim()) {
-    return res.status(400).render('register', {
-      title: 'Kayıt Ol | Alumni Portal',
-      roles: ROLE_OPTIONS,
-      form: req.body || {},
-      error: 'Lütfen adınızı ve soyadınızı girin.',
-      success: null
-    });
-  }
-
-  if (!email || !email.trim() || !isValidEmail(email.trim().toLowerCase())) {
-    return res.status(400).render('register', {
-      title: 'Kayıt Ol | Alumni Portal',
-      roles: ROLE_OPTIONS,
-      form: req.body || {},
-      error: 'Lütfen geçerli bir e-posta adresi girin.',
-      success: null
-    });
-  }
-
-  if (!password || password.length < 6) {
-    return res.status(400).render('register', {
-      title: 'Kayıt Ol | Alumni Portal',
-      roles: ROLE_OPTIONS,
-      form: req.body || {},
-      error: 'Şifre en az 6 karakter uzunluğunda olmalıdır.',
-      success: null
-    });
-  }
-
-  if (password !== confirmPassword) {
-    return res.status(400).render('register', {
-      title: 'Kayıt Ol | Alumni Portal',
-      roles: ROLE_OPTIONS,
-      form: req.body || {},
-      error: 'Girdiğiniz şifreler birbiriyle eşleşmiyor.',
-      success: null
-    });
-  }
-
-  const selectedRole = role && VALID_ROLES.includes(role) ? role : 'Alumni';
-
-  const result = await UserStore.create({
-    name: name.trim(),
-    email: email.trim().toLowerCase(),
-    role: selectedRole,
-    department: department ? department.trim() : 'Genel',
-    graduationYear: graduationYear ? Number(graduationYear) : null,
-    password
-  });
+  const result = await authService.registerUser(req.body || {}, { requireConfirmPassword: true });
 
   if (!result.success) {
-    const status = result.error.includes('zaten kayıtlı') ? 409 : 400;
-    return res.status(status).render('register', {
+    return res.status(result.status).render('register', {
       title: 'Kayıt Ol | Alumni Portal',
       roles: ROLE_OPTIONS,
       form: req.body || {},
@@ -95,14 +41,6 @@ const processRegister = async (req, res) => {
       success: null
     });
   }
-
-  // Başarılı kayıt durumunda token oluştur
-  const token = generateToken({
-    userId: result.user.id,
-    email: result.user.email,
-    role: result.user.role,
-    name: result.user.name
-  });
 
   return res.status(201).render('register', {
     title: 'Kayıt Başarılı | Alumni Portal',
@@ -112,7 +50,8 @@ const processRegister = async (req, res) => {
     success: {
       message: `Tebrikler ${result.user.name}! Kaydınız başarıyla tamamlandı.`,
       user: result.user,
-      token
+      token: result.token,
+      mailResult: result.mailResult
     }
   });
 };
@@ -142,19 +81,10 @@ const showLogin = (req, res) => {
  */
 const processLogin = async (req, res) => {
   const { email, password } = req.body || {};
-  if (!email || !password) {
-    return res.status(400).render('login', {
-      title: 'Giriş Yap | Alumni Portal',
-      form: { email },
-      error: 'E-posta ve şifre zorunludur.',
-      message: null,
-      success: null
-    });
-  }
+  const result = await authService.loginUser({ email, password });
 
-  const result = await UserStore.verifyCredentials(email, password);
   if (!result.success) {
-    return res.status(401).render('login', {
+    return res.status(result.status).render('login', {
       title: 'Giriş Yap | Alumni Portal',
       form: { email },
       error: result.error,
@@ -190,6 +120,102 @@ const processLogout = (req, res) => {
   return res.redirect('/login?loggedOut=1');
 };
 
+const getRequestBaseUrl = (req) => {
+  const host = req.get && req.get('host');
+  return host ? `${req.protocol || 'http'}://${host}` : 'http://localhost';
+};
+
+/**
+ * GET /forgot-password - Şifre sıfırlama talebi formunu gösterir
+ */
+const showForgotPassword = (req, res) => {
+  res.render('forgot-password', {
+    title: 'Şifremi Unuttum | Alumni Portal',
+    form: {},
+    error: null,
+    success: null
+  });
+};
+
+/**
+ * POST /forgot-password - Şifre sıfırlama bağlantısını Mailtrap ile gönderir
+ */
+const processForgotPassword = async (req, res) => {
+  const { email } = req.body || {};
+  const result = await authService.requestPasswordReset({
+    email,
+    baseUrl: getRequestBaseUrl(req)
+  });
+
+  if (!result.success) {
+    return res.status(result.status).render('forgot-password', {
+      title: 'Şifremi Unuttum | Alumni Portal',
+      form: { email },
+      error: result.error,
+      success: null
+    });
+  }
+
+  return res.status(200).render('forgot-password', {
+    title: 'Şifre Sıfırlama Talebi | Alumni Portal',
+    form: {},
+    error: null,
+    success: {
+      message: result.message,
+      mailResult: result.mailResult
+    }
+  });
+};
+
+/**
+ * GET /reset-password - Token'ı doğrular ve yeni şifre formunu gösterir
+ */
+const showResetPassword = async (req, res) => {
+  const token = req.query.token || '';
+  const verification = await authService.verifyResetToken(token);
+
+  return res.render('reset-password', {
+    title: 'Şifre Sıfırla | Alumni Portal',
+    token,
+    tokenValid: verification.valid,
+    error: verification.valid ? null : verification.error,
+    success: null
+  });
+};
+
+/**
+ * POST /reset-password - Yeni şifreyi kaydeder ve onay maili gönderir
+ */
+const processResetPassword = async (req, res) => {
+  const { token, password, confirmPassword } = req.body || {};
+  const result = await authService.resetPassword({
+    token,
+    newPassword: password,
+    confirmPassword
+  });
+
+  if (!result.success) {
+    return res.status(result.status).render('reset-password', {
+      title: 'Şifre Sıfırla | Alumni Portal',
+      token: token || '',
+      tokenValid: !result.error.includes('bağlantı') && !result.error.includes('belirteci'),
+      error: result.error,
+      success: null
+    });
+  }
+
+  return res.status(200).render('reset-password', {
+    title: 'Şifre Güncellendi | Alumni Portal',
+    token: '',
+    tokenValid: false,
+    error: null,
+    success: {
+      message: result.message,
+      mailResult: result.mailResult
+    }
+  });
+};
+
 // ─── API Uç Noktaları (Whiteboard Token Flow: Client <-> Server) ───────────────
 
 /**
@@ -197,52 +223,18 @@ const processLogout = (req, res) => {
  * JSON tabanlı kullanıcı kaydı
  */
 const apiRegister = async (req, res) => {
-  const { name, email, password, confirmPassword, role, department, graduationYear } = req.body || {};
-
-  if (!name || !name.trim()) {
-    return res.status(400).json({ success: false, error: 'İsim (name) alanı zorunludur.' });
-  }
-
-  if (!email || !isValidEmail(String(email).trim().toLowerCase())) {
-    return res.status(400).json({ success: false, error: 'Geçerli bir e-posta adresi girin.' });
-  }
-
-  if (!password || password.length < 6) {
-    return res.status(400).json({ success: false, error: 'Şifre en az 6 karakter olmalıdır.' });
-  }
-
-  if (confirmPassword !== undefined && password !== confirmPassword) {
-    return res.status(400).json({ success: false, error: 'Şifre ve şifre onayı eşleşmiyor.' });
-  }
-
-  const selectedRole = role && VALID_ROLES.includes(role) ? role : 'Alumni';
-
-  const result = await UserStore.create({
-    name: name.trim(),
-    email: email.trim().toLowerCase(),
-    role: selectedRole,
-    department: department ? department.trim() : 'Genel',
-    graduationYear: graduationYear ? Number(graduationYear) : null,
-    password
-  });
+  const result = await authService.registerUser(req.body || {});
 
   if (!result.success) {
-    const status = result.error.includes('zaten kayıtlı') ? 409 : 400;
-    return res.status(status).json({ success: false, error: result.error });
+    return res.status(result.status).json({ success: false, error: result.error });
   }
-
-  const token = generateToken({
-    userId: result.user.id,
-    email: result.user.email,
-    role: result.user.role,
-    name: result.user.name
-  });
 
   return res.status(201).json({
     success: true,
     message: 'Kullanıcı başarıyla kaydedildi.',
-    token,
-    user: result.user.toJSON()
+    token: result.token,
+    user: result.user.toJSON(),
+    mail: result.mailResult
   });
 };
 
@@ -251,19 +243,10 @@ const apiRegister = async (req, res) => {
  * JSON tabanlı giriş ve token üretimi (Whiteboard: username/password -> response + token)
  */
 const apiLogin = async (req, res) => {
-  const { email, username, password } = req.body || {};
-  const userIdentifier = email || username;
+  const result = await authService.loginUser(req.body || {});
 
-  if (!userIdentifier || !password) {
-    return res.status(400).json({
-      success: false,
-      error: 'E-posta (veya kullanıcı adı) ve şifre zorunludur.'
-    });
-  }
-
-  const result = await UserStore.verifyCredentials(userIdentifier, password);
   if (!result.success) {
-    return res.status(401).json({
+    return res.status(result.status).json({
       success: false,
       error: result.error
     });
@@ -302,15 +285,66 @@ const apiLogout = async (req, res) => {
   });
 };
 
+/**
+ * POST /api/auth/forgot-password
+ * Şifre sıfırlama maili gönderir
+ */
+const apiForgotPassword = async (req, res) => {
+  const { email } = req.body || {};
+  const result = await authService.requestPasswordReset({
+    email,
+    baseUrl: getRequestBaseUrl(req)
+  });
+
+  if (!result.success) {
+    return res.status(result.status).json({ success: false, error: result.error });
+  }
+
+  return res.status(200).json({
+    success: true,
+    message: result.message,
+    mail: result.mailResult
+  });
+};
+
+/**
+ * POST /api/auth/reset-password
+ * Token ve yeni şifre ile şifreyi sıfırlar
+ */
+const apiResetPassword = async (req, res) => {
+  const { token, password, newPassword, confirmPassword } = req.body || {};
+  const result = await authService.resetPassword({
+    token,
+    newPassword: newPassword !== undefined ? newPassword : password,
+    confirmPassword
+  });
+
+  if (!result.success) {
+    return res.status(result.status).json({ success: false, error: result.error });
+  }
+
+  return res.status(200).json({
+    success: true,
+    message: result.message,
+    mail: result.mailResult
+  });
+};
+
 module.exports = {
   showRegister,
   processRegister,
   showLogin,
   processLogin,
   processLogout,
+  showForgotPassword,
+  processForgotPassword,
+  showResetPassword,
+  processResetPassword,
   apiRegister,
   apiLogin,
   apiLogout,
   apiMe,
+  apiForgotPassword,
+  apiResetPassword,
   ROLE_OPTIONS
 };
