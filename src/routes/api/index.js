@@ -9,6 +9,7 @@ const usersRoutes         = require('./users.routes');
 const announcementsRoutes = require('./announcements.routes');
 const jobPostingsRoutes   = require('./jobPostings.routes');
 const applicationsRoutes  = require('./applications.routes');
+const assistantRoutes     = require('./assistant.routes');
 
 /**
  * @swagger
@@ -93,6 +94,7 @@ router.get('/', (req, res) => {
     },
     endpoints: {
       health: 'GET /api/health',
+      assistant_chat: 'POST /api/assistant/chat',
       swagger: 'GET /api/swagger',
       auth_register: 'POST /api/auth/register',
       auth_login: 'POST /api/auth/login',
@@ -130,6 +132,7 @@ router.get('/', (req, res) => {
 
 // Sub-routes mounting
 router.use('/health',        healthRoutes);
+router.use('/assistant',     assistantRoutes);
 router.use('/auth',          authRoutes);
 router.use('/users',         usersRoutes);
 router.use('/announcements', announcementsRoutes);

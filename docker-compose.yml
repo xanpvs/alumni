@@ -18,6 +18,8 @@ services:
       MAILTRAP_SENDER_EMAIL: ${MAILTRAP_SENDER_EMAIL:-hello@demomailtrap.co}
       MAILTRAP_SENDER_NAME: ${MAILTRAP_SENDER_NAME:-Alumni Portal}
       MAILTRAP_SANDBOX_ID: ${MAILTRAP_SANDBOX_ID:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.1-flash-lite}
     depends_on:
       migrator:
         condition: service_completed_successfully

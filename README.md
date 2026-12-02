@@ -64,7 +64,7 @@ Alumni Portal backend servisi, sorumlulukların ayrılması (Separation of Conce
 ├──────────────────────────────┬──────────────────────────────┤
 │ 5a. Data Access / Model Layer│ 5b. Out Services Layer       │
 │     (src/models/, src/db/)   │     (src/out-services/)      │
-│     MySQL + In-Memory Store  │     Mailtrap API SDK (Mail)  │
+│     MySQL + In-Memory Store  │     Mailtrap + Gemini API   │
 └──────────────────────────────┴──────────────────────────────┘
 ```
 
@@ -81,6 +81,9 @@ Uygulamanın dış sistemlerle (e-posta sunucuları, üçüncü parti API'ler vb
 - **📧 Mail Out Service (`src/out-services/mail.service.js`):**
   - Resmi `mailtrap` SDK (`MailtrapClient`) üzerinden sistemdeki e-posta gönderim süreçlerini (**Kayıt / Hoş Geldin**, **Şifre Sıfırlama & Onay**, **İş Başvurusu & Durum Güncellemesi**, **Rol Değişikliği**) tek bir dış servis adaptörüyle yönetir.
   - Ortam değişkenleri (`.env` üzerinden `MAILTRAP_TOKEN`, `MAILTRAP_SENDER_EMAIL`, `MAILTRAP_SENDER_NAME`, opsiyonel `MAILTRAP_SANDBOX_ID`) ile Mailtrap üzerinden gerçek veya Sandbox e-posta gönderimini destekler; token tanımlı olmayan yerel ortamlarda ise güvenli simülasyon (console/log fallback) modunda çalışarak iş akışını kesintiye uğratmaz.
+- **🤖 AI Assistant Out Service (`src/out-services/aiAssistant.service.js`):**
+  - Google Gemini API ile genel soruları yanıtlar; kariyer, iş arama, CV, mülakat ve mentorluk konularına öncelik verir. İsteğe bağlı `jobPostingId` ile portal ilanını bağlam olarak kullanır.
+  - `.env` içinde `GEMINI_API_KEY` gerekir; model `GEMINI_MODEL` ile seçilebilir. API anahtarı yoksa endpoint `503` döner. Ücretsiz katman kullanım limitlerine tabidir; prompt ve yanıtlar sağlayıcı tarafından ürün geliştirmede kullanılabilir. Sohbet geçmişi portalda tutulmaz; CV, iletişim bilgisi veya başka hassas kişisel verileri göndermeyin.
 
 ---
 
@@ -161,6 +164,7 @@ OpenAPI 3.0 dokümantasyonu uygulama açılırken kaynak dosyalardaki `@swagger`
 | `GET` | `/api/swagger` | Interaktif Swagger UI API Dokümantasyonu | *None* | `HTML UI` |
 | `GET` | `/api/swagger.json` | OpenAPI 3.0 JSON Şeması | *None* | `JSON` |
 | `GET` | `/api/health` | API health check and server status | *None* | JSON |
+| `POST` | `/api/assistant/chat` | Oturum açmış kullanıcı için Gemini AI sohbeti; isteğe bağlı `jobPostingId` ilan bağlamı ekler | JSON (`messages`, optional `jobPostingId`) | JSON |
 | `GET` | `/404` | Generic 404 Hata Sayfası | *None* | `HTML view` |
 | `GET/POST` | `/register` | Kayıt ol sayfası ve form işleme (Steep UI) | Form alanları | `HTML view` |
 | `GET/POST` | `/login` | Giriş yap sayfası ve form işleme | Form alanları | `HTML view` |

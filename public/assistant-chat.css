@@ -1,0 +1,89 @@
+.alumni-ai-launcher,
+.alumni-ai-panel {
+  --ai-ink: #24231f;
+  --ai-muted: #77746d;
+  --ai-border: #e5e2dc;
+  --ai-paper: #fffefa;
+  --ai-peach: #eabf9a;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.alumni-ai-launcher {
+  position: fixed;
+  z-index: 9998;
+  right: max(24px, env(safe-area-inset-right));
+  bottom: max(24px, env(safe-area-inset-bottom));
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 54px;
+  padding: 0 20px;
+  border: 1px solid #322b24;
+  border-radius: 999px;
+  background: #322b24;
+  color: #fffefa;
+  box-shadow: 0 12px 32px rgb(35 31 26 / 22%);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.alumni-ai-launcher:hover { transform: translateY(-2px); box-shadow: 0 16px 38px rgb(35 31 26 / 26%); }
+.alumni-ai-launcher span:first-child { color: #efc5a0; font-size: 19px; }
+.alumni-ai-launcher:focus-visible,
+.alumni-ai-panel button:focus-visible,
+.alumni-ai-panel textarea:focus-visible { outline: 3px solid #b9784e; outline-offset: 3px; }
+
+.alumni-ai-panel {
+  position: fixed;
+  z-index: 9999;
+  right: max(24px, env(safe-area-inset-right));
+  bottom: max(90px, calc(env(safe-area-inset-bottom) + 82px));
+  display: flex;
+  flex-direction: column;
+  width: min(390px, calc(100vw - 28px));
+  height: min(590px, calc(100dvh - 120px));
+  min-height: 380px;
+  overflow: hidden;
+  border: 1px solid var(--ai-border);
+  border-radius: 22px;
+  background: var(--ai-paper);
+  color: var(--ai-ink);
+  box-shadow: 0 24px 70px rgb(35 31 26 / 22%);
+}
+
+.alumni-ai-panel[hidden] { display: none; }
+.alumni-ai-header { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--ai-border); }
+.alumni-ai-mark { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 50%; background: #f4e5d8; color: #805b40; font-size: 20px; }
+.alumni-ai-heading { display: grid; flex: 1; gap: 3px; }
+.alumni-ai-heading strong { font-family: "Source Serif 4", Georgia, serif; font-size: 18px; font-weight: 500; }
+.alumni-ai-heading span { color: var(--ai-muted); font-size: 11px; }
+.alumni-ai-close { width: 34px; height: 34px; border: 0; border-radius: 50%; background: transparent; color: var(--ai-muted); cursor: pointer; font-size: 25px; line-height: 1; }
+.alumni-ai-close:hover { background: #f3f0eb; color: var(--ai-ink); }
+.alumni-ai-messages { display: flex; flex: 1; flex-direction: column; gap: 12px; overflow-y: auto; padding: 18px 16px; scroll-behavior: smooth; }
+.alumni-ai-message { max-width: 88%; padding: 11px 13px; border: 1px solid var(--ai-border); border-radius: 15px 15px 15px 4px; font-size: 13px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.alumni-ai-message--assistant { align-self: flex-start; background: #f5f3ef; }
+.alumni-ai-message--user { align-self: flex-end; border-color: #dfc1a8; border-radius: 15px 15px 4px 15px; background: #f6e8dc; }
+.alumni-ai-prompts { display: flex; flex-wrap: wrap; gap: 7px; padding: 0 15px 11px; }
+.alumni-ai-prompts button { padding: 7px 10px; border: 1px solid var(--ai-border); border-radius: 999px; background: var(--ai-paper); color: #5d5147; cursor: pointer; font: inherit; font-size: 11px; }
+.alumni-ai-prompts button:hover { border-color: #c69570; background: #fbf3ed; }
+.alumni-ai-form { display: flex; align-items: flex-end; gap: 8px; margin: 0 14px; padding: 8px; border: 1px solid var(--ai-border); border-radius: 16px; background: white; }
+.alumni-ai-form textarea { flex: 1; min-width: 0; max-height: 100px; resize: vertical; border: 0; outline: 0; background: transparent; color: var(--ai-ink); font: inherit; font-size: 13px; line-height: 1.4; }
+.alumni-ai-form textarea::placeholder { color: #99958e; }
+.alumni-ai-send { flex: 0 0 34px; width: 34px; height: 34px; border: 0; border-radius: 11px; background: #322b24; color: white; cursor: pointer; font-size: 20px; line-height: 1; }
+.alumni-ai-send:disabled { cursor: wait; opacity: .5; }
+.alumni-ai-privacy { margin: 8px 16px 13px; color: var(--ai-muted); font-size: 10px; line-height: 1.4; }
+.alumni-ai-status { margin: 0; padding: 0 16px 12px; color: #805b40; font-size: 11px; line-height: 1.4; }
+.alumni-ai-status[hidden] { display: none; }
+.alumni-ai-status a { color: #694327; font-weight: 600; }
+.alumni-ai-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+
+@media (max-width: 480px) {
+  .alumni-ai-launcher { right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); min-height: 50px; padding: 0 16px; }
+  .alumni-ai-panel { right: 12px; bottom: max(76px, calc(env(safe-area-inset-bottom) + 72px)); width: calc(100vw - 24px); height: min(600px, calc(100dvh - 100px)); min-height: 360px; border-radius: 18px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alumni-ai-launcher, .alumni-ai-messages { transition: none; scroll-behavior: auto; }
+}
