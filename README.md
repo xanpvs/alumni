@@ -9,6 +9,7 @@ A robust backend service and RESTful API for the **Alumni Portal** platform. Thi
 > - UI/UX tasarım sistemi & token şartnamesi: **[DESIGN.md](./DESIGN.md)** *(Referans: [Styles Refero — Steep](https://styles.refero.design/style/75fdb89f-ca64-41b3-af36-7a78bd09448e))* · *(Sayfa içi çapa: [#design-system](#design-system))*
 
 ### 📑 İçindekiler & Hızlı Çapalar (Quick Anchors)
+- [🌐 Canlı Ortam (Live)](#-live-deployment)
 - [🎯 Proje Amacı](#-project-purpose)
 - [🛠 Teknoloji Yığını](#-tech-stack)
 - [🧱 Katmanlı Mimari (Layers) & Out Services (Mail)](#-katmanlı-mimari-layers--out-services)
@@ -20,6 +21,24 @@ A robust backend service and RESTful API for the **Alumni Portal** platform. Thi
 - [🎨 Marka Kimliği (brand.md)](#brand-identity)
 - [◌ UI Tasarım Sistemi (DESIGN.md)](#design-system)
 - [🧩 Veri Modelleri & Kurallar (DATA_DESIGN.md)](#-data-models--kurallar)
+
+---
+
+## 🌐 Live Deployment
+
+Proje, ücretsiz bulut altyapısı üzerinde (**Render.com + TiDB Cloud Serverless**) canlı olarak yayınlanmaktadır:
+
+| Kaynak | Bağlantı / Bilgi |
+|---|---|
+| **Ana Sayfa (Web UI)** | https://alumni-portal-api-rksr.onrender.com |
+| **Swagger UI (API Docs)** | https://alumni-portal-api-rksr.onrender.com/api/swagger |
+| **OpenAPI JSON** | https://alumni-portal-api-rksr.onrender.com/api/swagger.json |
+| **Health Check** | https://alumni-portal-api-rksr.onrender.com/api/health |
+
+### Canlı Altyapı Özeti
+- **Web Servisi:** [Render.com](https://render.com/) (`plan: free`, `runtime: docker`) — [render.yaml](./render.yaml) Blueprint üzerinden yönetilir ve `main` dalına yapılan push'larda otomatik güncellenir (**Auto-Deploy**).
+- **Veritabanı:** [TiDB Cloud](https://tidbcloud.com/) Serverless Starter (MySQL uyumlu, port `4000`, TLS/SSL zorunlu). Sunucu açılışında eksik veritabanı/tablolar (`migrations/`) ve başlangıç kayıtları (`seed.js`) otomatik uygulanır.
+- **Soğuk Başlangıç (Cold Start):** Render ücretsiz planı 15 dakika hareketsizlik sonrasında uyku moduna geçtiği için ilk istekte uyanma süresi ~50 saniye kadar sürebilir.
 
 ---
 
@@ -247,8 +266,10 @@ alumni/
 │   │   ├── announcement.controller.js
 │   │   ├── jobPosting.controller.js
 │   │   └── application.controller.js
-│   ├── db/                         # [DB] MySQL bağlantı ve seed altyapısı
+│   ├── db/                         # [DB] MySQL / TiDB Cloud bağlantı, migration ve seed altyapısı
+│   │   ├── config.js
 │   │   ├── connection.js
+│   │   ├── migrate.js
 │   │   └── seed.js
 │   ├── middleware/                 # [Middleware] İstek ve hata yakalama
 │   │   ├── index.js
@@ -288,6 +309,9 @@ alumni/
 │       └── Alumni_Portal_API.postman_collection.json
 ├── .env.example
 ├── .gitignore
+├── Dockerfile
+├── docker-compose.yml
+├── render.yaml                     # Render.com Blueprint (Free Web Service)
 ├── brand.md                        # Marka kimliği ve logo standartları
 ├── ddd.md                          # Domain-Driven Design kullanıcı & rol şartnamesi
 ├── DESIGN.md                       # Steep UI/UX tasarım sistemi (Refero 75fdb89f-ca64-41b3-af36-7a78bd09448e)
