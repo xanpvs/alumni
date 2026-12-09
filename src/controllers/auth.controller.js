@@ -94,7 +94,7 @@ const processLogin = async (req, res) => {
   }
 
   // Token'ı hem HttpOnly Cookie hem de yanıt olarak sun
-  res.setHeader('Set-Cookie', `token=${result.token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=86400`);
+  res.setHeader('Set-Cookie', `token=${result.token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=86400${req.secure ? '; Secure' : ''}`);
 
   return res.status(200).render('login', {
     title: 'Giriş Başarılı | Alumni Portal',
@@ -113,7 +113,7 @@ const processLogin = async (req, res) => {
  * GET & POST /logout - Web oturumunu sonlandırır
  */
 const processLogout = (req, res) => {
-  res.setHeader('Set-Cookie', 'token=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT');
+  res.setHeader('Set-Cookie', `token=; Path=/; HttpOnly; SameSite=Lax; Expires=Thu, 01 Jan 1970 00:00:00 GMT${req.secure ? '; Secure' : ''}`);
   if (req.xhr || req.headers.accept?.includes('application/json')) {
     return res.status(200).json({ success: true, message: 'Başarıyla çıkış yapıldı.' });
   }

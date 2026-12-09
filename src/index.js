@@ -10,10 +10,12 @@ const userRoutes = require('./routes/users.routes');
 const announcementRoutes = require('./routes/announcements.routes');
 const jobPostingWebRoutes = require('./routes/jobPostings.routes');
 const applicationWebRoutes = require('./routes/applications.routes');
+const { runMigrations } = require('./db/migrate');
 const { seedDatabase } = require('./db/seed');
 const { logger, guardian404, guardian5xx, attachUser } = require('./middleware');
 
 const app = express();
+app.set('trust proxy', 1);
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, '../views'));
 
@@ -239,20 +241,24 @@ app.use(guardian5xx);
 
 async function start() {
   try {
+    if (process.env.RUN_MIGRATIONS_ON_START !== 'false') {
+      await runMigrations();
+    }
     const seedCounts = await seedDatabase();
     console.log(`Database ready: ${seedCounts.users} users, ${seedCounts.announcements} announcements, ${seedCounts.jobPostings} job postings.`);
   } catch (dbErr) {
-    console.warn(`[DB Uyarısı] MySQL bağlantısı kurulamadı (${dbErr.code || dbErr.message}). Sunucu yine de başlatılıyor.`);
+    console.warn(`[DB Uyarısı] MySQL/TiDB bağlantısı kurulamadı (${dbErr.code || dbErr.message}). Sunucu yine de başlatılıyor.`);
   }
 
   const PORT = parseInt(process.env.PORT, 10) || 80;
   const ALT_PORT = 3000;
   const server = app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Server is running on http://localhost (port ${PORT})`);
+    console.log(`Server is running on port ${PORT}`);
   });
   server.on('error', err => console.error(`Error on port ${PORT}:`, err.message));
 
-  if (PORT !== ALT_PORT) {
+  const enableAltPort = process.env.NODE_ENV !== 'production' || process.env.ENABLE_ALT_PORT === 'true';
+  if (enableAltPort && PORT !== ALT_PORT) {
     const altServer = app.listen(ALT_PORT, '0.0.0.0', () => {
       console.log(`Server is also running on http://localhost:${ALT_PORT}`);
     });
