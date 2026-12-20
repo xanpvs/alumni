@@ -99,8 +99,8 @@
         <a href="/">Ana Sayfa</a>
         <a href="/job-postings">İş &amp; Staj</a>
         <a href="/announcements">Duyurular</a>
-        <a href="/users">Mezun Ağı</a>
         <% if (role === 'Admin') { %>
+          <a href="/users">Mezun Ağı</a>
           <a href="/admin" style="font-weight:600; color:var(--color-sienna-brown);">👑 Yönetim Paneli</a>
         <% } %>
         <a href="/logout" class="pill-ghost" style="color:#b91c1c;">Çıkış Yap</a>
@@ -247,7 +247,9 @@
           <h2>⚡ Hızlı İşlemler</h2>
           <div style="display:grid; gap:10px;">
             <a href="/job-postings" class="pill-ghost" style="justify-content:flex-start;">🔍 Açık İş &amp; Staj İlanları</a>
+            <% if (role === 'Admin') { %>
             <a href="/users" class="pill-ghost" style="justify-content:flex-start;">👥 Mezun &amp; Fakülte Ağını Gör</a>
+            <% } %>
             <a href="/docs" class="pill-ghost" style="justify-content:flex-start;">📖 Canlı Swagger API</a>
           </div>
         </div>
