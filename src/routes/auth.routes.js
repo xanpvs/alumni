@@ -85,6 +85,32 @@ router.post('/logout', asyncHandler(AuthController.processLogout));
 
 /**
  * @swagger
+ * /forgot-password:
+ *   get:
+ *     summary: Şifremi Unuttum Arayüzü
+ *     tags: [Authentication]
+ *     responses:
+ *       200:
+ *         description: Şifre sıfırlama talep formunu sunar.
+ */
+router.get('/forgot-password', asyncHandler(AuthController.showForgotPassword));
+router.post('/forgot-password', asyncHandler(AuthController.processForgotPassword));
+
+/**
+ * @swagger
+ * /reset-password:
+ *   get:
+ *     summary: Şifre Sıfırlama Arayüzü
+ *     tags: [Authentication]
+ *     responses:
+ *       200:
+ *         description: Yeni şifre belirleme formunu sunar.
+ */
+router.get('/reset-password', asyncHandler(AuthController.showResetPassword));
+router.post('/reset-password', asyncHandler(AuthController.processResetPassword));
+
+/**
+ * @swagger
  * /dashboard:
  *   get:
  *     summary: Kullanıcı Çalışma Alanı (Rol Özel Sayfası)

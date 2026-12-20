@@ -10,7 +10,7 @@
  * Kullanılan rotalar: src/routes/api/users.routes.js
  */
 
-const { UserStore } = require('../models/user.model');
+const userService = require('../services/user.service');
 
 // ─── Yardımcı: hata mesajına göre HTTP durum kodu belirler ──────────────────
 
@@ -29,7 +29,7 @@ const errorStatus = (message) => {
  * Yeni kullanıcı kaydeder; yanıt JSON.
  */
 const create = async (req, res) => {
-  const result = await UserStore.create(req.body || {});
+  const result = await userService.createUser(req.body || {});
 
   if (!result.success) {
     return res.status(errorStatus(result.error)).json({
@@ -52,7 +52,7 @@ const create = async (req, res) => {
  * Tüm kullanıcıları JSON dizisi olarak döner.
  */
 const getAll = async (req, res) => {
-  return res.status(200).json(await UserStore.getAll());
+  return res.status(200).json(await userService.getAllUsers());
 };
 
 // ─── READ (single) ───────────────────────────────────────────────────────────
@@ -68,7 +68,7 @@ const getById = async (req, res) => {
     return res.status(400).json({ success: false, error: 'ID bir sayı olmalıdır.' });
   }
 
-  const result = await UserStore.getById(id);
+  const result = await userService.getUserById(id);
 
   if (!result.success) {
     return res.status(404).json({ success: false, error: result.error });
@@ -90,7 +90,7 @@ const update = async (req, res) => {
     return res.status(400).json({ success: false, error: 'ID bir sayı olmalıdır.' });
   }
 
-  const result = await UserStore.update(id, req.body || {});
+  const result = await userService.updateUser(id, req.body || {});
 
   if (!result.success) {
     return res.status(errorStatus(result.error)).json({
@@ -119,7 +119,7 @@ const patch = async (req, res) => {
     return res.status(400).json({ success: false, error: 'ID bir sayı olmalıdır.' });
   }
 
-  const result = await UserStore.patch(id, req.body || {});
+  const result = await userService.patchUser(id, req.body || {});
 
   if (!result.success) {
     return res.status(errorStatus(result.error)).json({
@@ -148,7 +148,7 @@ const remove = async (req, res) => {
     return res.status(400).json({ success: false, error: 'ID bir sayı olmalıdır.' });
   }
 
-  const result = await UserStore.delete(id);
+  const result = await userService.deleteUser(id);
 
   if (!result.success) {
     return res.status(404).json({ success: false, error: result.error });

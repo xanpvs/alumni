@@ -25,6 +25,7 @@
     "dotenv": "^16.4.7",
     "ejs": "^7.0.1",
     "express": "^4.21.2",
+    "mailtrap": "^6.2.1",
     "mysql2": "^3.24.6",
     "swagger-jsdoc": "^6.3.0",
     "swagger-ui-express": "^5.0.1"

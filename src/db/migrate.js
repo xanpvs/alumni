@@ -24,17 +24,30 @@ require('dotenv').config();
 const fs   = require('fs');
 const path = require('path');
 const mysql = require('mysql2/promise');
+const { getDbConfig } = require('./config');
 
 const MIGRATIONS_DIR = path.join(__dirname, '../../migrations');
 
-const DB_CONFIG = {
-  host:     process.env.DB_HOST     || 'localhost',
-  port:     parseInt(process.env.DB_PORT, 10) || 3306,
-  user:     process.env.DB_USER     || 'alumni_user',
-  password: process.env.DB_PASSWORD || '',
-  database: process.env.DB_NAME     || 'alumni_portal',
-  multipleStatements: true,
-};
+async function openDatabaseConnection(dbConfig) {
+  try {
+    return await mysql.createConnection(dbConfig);
+  } catch (err) {
+    if (err.code !== 'ER_BAD_DB_ERROR' || !dbConfig.database) throw err;
+    if (!/^[a-zA-Z0-9_]+$/.test(dbConfig.database)) {
+      throw new Error(`Geçersiz veritabanı adı: ${dbConfig.database}`);
+    }
+
+    const { database, ...serverConfig } = dbConfig;
+    const bootstrapConn = await mysql.createConnection(serverConfig);
+    try {
+      await bootstrapConn.query(`CREATE DATABASE IF NOT EXISTS \`${database}\``);
+      console.log(`✔ Created missing database: ${database}`);
+    } finally {
+      await bootstrapConn.end();
+    }
+    return mysql.createConnection(dbConfig);
+  }
+}
 
 // ─── Migration tablosunu oluştur (yoksa) ─────────────────────────────────────
 
@@ -72,12 +85,13 @@ async function runMigration(conn, filename) {
 
 // ─── Ana runner ──────────────────────────────────────────────────────────────
 
-async function migrate() {
+async function runMigrations() {
+  const dbConfig = getDbConfig({ multipleStatements: true });
   let conn;
 
   try {
-    conn = await mysql.createConnection(DB_CONFIG);
-    console.log('✔ Connected to MySQL:', DB_CONFIG.host, DB_CONFIG.database);
+    conn = await openDatabaseConnection(dbConfig);
+    console.log('✔ Connected to DB:', dbConfig.host, dbConfig.database);
 
     await ensureMigrationsTable(conn);
 
@@ -89,7 +103,7 @@ async function migrate() {
 
     if (files.length === 0) {
       console.log('ℹ No migration files found in', MIGRATIONS_DIR);
-      return;
+      return { applied: 0, total: 0 };
     }
 
     const applied = await getApplied(conn);
@@ -97,7 +111,7 @@ async function migrate() {
 
     if (pending.length === 0) {
       console.log('✔ All migrations are already applied. Nothing to do.');
-      return;
+      return { applied: 0, total: files.length };
     }
 
     console.log(`\nRunning ${pending.length} pending migration(s)...\n`);
@@ -105,13 +119,17 @@ async function migrate() {
       await runMigration(conn, file);
     }
     console.log('\n✔ Migration complete.');
-
-  } catch (err) {
-    console.error('\n✖ Migration failed:', err.message);
-    process.exit(1);
+    return { applied: pending.length, total: files.length };
   } finally {
     if (conn) await conn.end();
   }
 }
 
-migrate();
+if (require.main === module) {
+  runMigrations().catch((err) => {
+    console.error('\n✖ Migration failed:', err.message);
+    process.exit(1);
+  });
+}
+
+module.exports = { runMigrations };

@@ -9,8 +9,10 @@ A robust backend service and RESTful API for the **Alumni Portal** platform. Thi
 > - UI/UX tasarım sistemi & token şartnamesi: **[DESIGN.md](./DESIGN.md)** *(Referans: [Styles Refero — Steep](https://styles.refero.design/style/75fdb89f-ca64-41b3-af36-7a78bd09448e))* · *(Sayfa içi çapa: [#design-system](#design-system))*
 
 ### 📑 İçindekiler & Hızlı Çapalar (Quick Anchors)
+- [🌐 Canlı Ortam (Live)](#-live-deployment)
 - [🎯 Proje Amacı](#-project-purpose)
 - [🛠 Teknoloji Yığını](#-tech-stack)
+- [🧱 Katmanlı Mimari (Layers) & Out Services (Mail)](#-katmanlı-mimari-layers--out-services)
 - [🛡️ Guardian & Hata Yönetimi](#️-middleware--hata-yönetim-mimarisi-guardian--logging)
 - [🔐 Kimlik Doğrulama & Yetkilendirme (Auth & Roles)](#-kimlik-doğrulama--yetkilendirme-auth--roles)
 - [📖 Swagger API Dokümantasyonu](#-canlı--dinamik-api-dokümantasyonu-swagger-ui)
@@ -19,6 +21,24 @@ A robust backend service and RESTful API for the **Alumni Portal** platform. Thi
 - [🎨 Marka Kimliği (brand.md)](#brand-identity)
 - [◌ UI Tasarım Sistemi (DESIGN.md)](#design-system)
 - [🧩 Veri Modelleri & Kurallar (DATA_DESIGN.md)](#-data-models--kurallar)
+
+---
+
+## 🌐 Live Deployment
+
+Proje, ücretsiz bulut altyapısı üzerinde (**Render.com + TiDB Cloud Serverless**) canlı olarak yayınlanmaktadır:
+
+| Kaynak | Bağlantı / Bilgi |
+|---|---|
+| **Ana Sayfa (Web UI)** | https://alumni-portal-api-rksr.onrender.com |
+| **Swagger UI (API Docs)** | https://alumni-portal-api-rksr.onrender.com/api/swagger |
+| **OpenAPI JSON** | https://alumni-portal-api-rksr.onrender.com/api/swagger.json |
+| **Health Check** | https://alumni-portal-api-rksr.onrender.com/api/health |
+
+### Canlı Altyapı Özeti
+- **Web Servisi:** [Render.com](https://render.com/) (`plan: free`, `runtime: docker`) — [render.yaml](./render.yaml) Blueprint üzerinden yönetilir ve `main` dalına yapılan push'larda otomatik güncellenir (**Auto-Deploy**).
+- **Veritabanı:** [TiDB Cloud](https://tidbcloud.com/) Serverless Starter (MySQL uyumlu, port `4000`, TLS/SSL zorunlu). Sunucu açılışında eksik veritabanı/tablolar (`migrations/`) ve başlangıç kayıtları (`seed.js`) otomatik uygulanır.
+- **Soğuk Başlangıç (Cold Start):** Render ücretsiz planı 15 dakika hareketsizlik sonrasında uyku moduna geçtiği için ilk istekte uyanma süresi ~50 saniye kadar sürebilir.
 
 ---
 
@@ -40,7 +60,49 @@ The primary objective of the **Alumni Portal** is to bridge the gap between grad
 - **Data Format & Interchange:** [JSON](https://www.json.org/) (JavaScript Object Notation)
 - **Database:** [MySQL](https://www.mysql.com/) (ile in-memory fallback desteği)
 - **Containerization:** [Docker](https://www.docker.com/) & Docker Compose
-- **Architecture:** MVC (Model-View-Controller) + EJS views + Guardian & Logger Middleware
+- **Architecture:** Katmanlı Mimari (Layered Architecture: Routes → Middleware → Controllers → Services → Models/DB) + Out Services (Mail) + EJS views + Guardian & Logger Middleware
+
+---
+
+## 🧱 Katmanlı Mimari (Layers) & Out Services
+
+Alumni Portal backend servisi, sorumlulukların ayrılması (Separation of Concerns) prensibine dayalı **katmanlı bir mimari (Layered Architecture)** ve harici iletişimleri izole eden **Out Services (Dış Servisler)** yapısı ile tasarlanmıştır:
+
+```text
+  Client Request
+       │
+       ▼
+┌─────────────────────────────────────────────────────────────┐
+│ 1. Routing & Presentation Layer (src/routes/, views/)       │  ← URL eşleme, Swagger & EJS şablonları
+├─────────────────────────────────────────────────────────────┤
+│ 2. Middleware Layer (src/middleware/)                       │  ← Logger, Auth/RBAC, 404 & 5xx Guardian
+├─────────────────────────────────────────────────────────────┤
+│ 3. Controller Layer (src/controllers/)                      │  ← HTTP istek/yanıt yönetimi & doğrulama
+├─────────────────────────────────────────────────────────────┤
+│ 4. Service / Business Layer (src/services/)                 │  ← Çekirdek iş mantığı & akış orkestrasyonu
+├──────────────────────────────┬──────────────────────────────┤
+│ 5a. Data Access / Model Layer│ 5b. Out Services Layer       │
+│     (src/models/, src/db/)   │     (src/out-services/)      │
+│     MySQL + In-Memory Store  │     Mailtrap + Gemini API   │
+└──────────────────────────────┴──────────────────────────────┘
+```
+
+### 1. Mimari Katmanlar (Layers)
+- **Routing & Presentation Layer (`src/routes/`, `views/`):** Web ve REST API uç noktalarını tanımlar, gelen istekleri ilgili kontrolcülere yönlendirir ve EJS tabanlı sunucu taraflı görünümleri sunar.
+- **Middleware Layer (`src/middleware/`):** İstek yaşam döngüsü boyunca loglama (`logger`), kimlik çözümleme/yetkilendirme (`auth.middleware`) ve hata yakalama (`guardian404`, `guardian5xx`) işlemlerini yürütür.
+- **Controller Layer (`src/controllers/`):** HTTP parametrelerini ayrıştırır, servis katmanını çağırır ve istemciye uygun durum kodları (JSON veya HTML view) ile yanıt döner.
+- **Service Layer (`src/services/`):** İş kurallarını, veri dönüşümlerini ve birden fazla veri kaynağı ya da dış servis gerektiren operasyonları kontrolcülerden izole ederek yönetir.
+- **Data Access / Model Layer (`src/models/`, `src/db/`):** Varlık şemalarını, alan validasyonlarını, MySQL sorgularını ve bağlantı olmadığında devreye giren in-memory store yedek mekanizmasını barındırır.
+
+### 2. Out Services — Dış Servis Entegrasyonları (`src/out-services/`)
+Uygulamanın dış sistemlerle (e-posta sunucuları, üçüncü parti API'ler vb.) kurduğu giden (outbound) iletişimler çekirdek iş mantığından ayrılarak **Out Services** katmanında konumlandırılır:
+
+- **📧 Mail Out Service (`src/out-services/mail.service.js`):**
+  - Resmi `mailtrap` SDK (`MailtrapClient`) üzerinden sistemdeki e-posta gönderim süreçlerini (**Kayıt / Hoş Geldin**, **Şifre Sıfırlama & Onay**, **İş Başvurusu & Durum Güncellemesi**, **Rol Değişikliği**) tek bir dış servis adaptörüyle yönetir.
+  - Ortam değişkenleri (`.env` üzerinden `MAILTRAP_TOKEN`, `MAILTRAP_SENDER_EMAIL`, `MAILTRAP_SENDER_NAME`, opsiyonel `MAILTRAP_SANDBOX_ID`) ile Mailtrap üzerinden gerçek veya Sandbox e-posta gönderimini destekler; token tanımlı olmayan yerel ortamlarda ise güvenli simülasyon (console/log fallback) modunda çalışarak iş akışını kesintiye uğratmaz.
+- **🤖 AI Assistant Out Service (`src/out-services/aiAssistant.service.js`):**
+  - Google Gemini API ile genel soruları yanıtlar; kariyer, iş arama, CV, mülakat ve mentorluk konularına öncelik verir. İsteğe bağlı `jobPostingId` ile portal ilanını bağlam olarak kullanır.
+  - `.env` içinde `GEMINI_API_KEY` gerekir; model `GEMINI_MODEL` ile seçilebilir. API anahtarı yoksa endpoint `503` döner. Ücretsiz katman kullanım limitlerine tabidir; prompt ve yanıtlar sağlayıcı tarafından ürün geliştirmede kullanılabilir. Sohbet geçmişi portalda tutulmaz; CV, iletişim bilgisi veya başka hassas kişisel verileri göndermeyin.
 
 ---
 
@@ -121,16 +183,21 @@ OpenAPI 3.0 dokümantasyonu uygulama açılırken kaynak dosyalardaki `@swagger`
 | `GET` | `/api/swagger` | Interaktif Swagger UI API Dokümantasyonu | *None* | `HTML UI` |
 | `GET` | `/api/swagger.json` | OpenAPI 3.0 JSON Şeması | *None* | `JSON` |
 | `GET` | `/api/health` | API health check and server status | *None* | JSON |
+| `POST` | `/api/assistant/chat` | Oturum açmış kullanıcı için Gemini AI sohbeti; isteğe bağlı `jobPostingId` ilan bağlamı ekler | JSON (`messages`, optional `jobPostingId`) | JSON |
 | `GET` | `/404` | Generic 404 Hata Sayfası | *None* | `HTML view` |
 | `GET/POST` | `/register` | Kayıt ol sayfası ve form işleme (Steep UI) | Form alanları | `HTML view` |
 | `GET/POST` | `/login` | Giriş yap sayfası ve form işleme | Form alanları | `HTML view` |
 | `GET/POST` | `/logout` | Oturumu sonlandırma ve çerez temizleme | *None* | `Redirect` / `JSON` |
+| `GET/POST` | `/forgot-password` | Şifre sıfırlama talebi ve Mailtrap ile link gönderimi | `email` | `HTML view` |
+| `GET/POST` | `/reset-password` | Tek kullanımlık token ile yeni şifre belirleme | `token`, `password` | `HTML view` |
 | `GET` | `/dashboard` | Kullanıcı rolüne özel çalışma alanı (Student, Alumni, Faculty, Admin) | *None* | `HTML view` |
 | `GET` | `/admin` | Yönetici paneli ve veri manipülasyonu (Yalnızca Admin) | *None* | `HTML view` |
 | `POST` | `/admin/users/:id/role` | Kullanıcıya admin veya başka rol atama | Form alanları | `Redirect` |
-| `POST` | `/api/auth/register` | Yeni kullanıcı kaydı ve Bearer token üretimi | JSON | JSON |
+| `POST` | `/api/auth/register` | Yeni kullanıcı kaydı, Bearer token ve hoş geldin maili | JSON | JSON |
 | `POST` | `/api/auth/login` | Kimlik doğrulama (credentials -> token) | JSON | JSON |
 | `POST` | `/api/auth/logout` | API oturum belirtecini temizleme | *None* | JSON |
+| `POST` | `/api/auth/forgot-password` | Şifre sıfırlama bağlantısını Mailtrap ile gönderme | JSON (`email`) | JSON |
+| `POST` | `/api/auth/reset-password` | Sıfırlama token'ı ile şifre güncelleme ve onay maili | JSON | JSON |
 | `GET` | `/api/auth/me` | Korumalı kullanıcı profili (req + token -> response) | Bearer Token | JSON |
 | `GET` | `/users` | Giriş yapanlar için salt okunur kullanıcı listesi | Oturum | `HTML view` |
 | `POST` | `/users` | Kullanıcı oluştur (Yalnızca Admin) | Form alanları | `HTML view` |
@@ -194,14 +261,16 @@ alumni/
 ├── src/
 │   ├── config/
 │   │   └── swagger.js              # Swagger / OpenAPI 3.0 yapılandırması
-│   ├── controllers/                # [Controller] İş mantığı ve HTTP yanıtları
+│   ├── controllers/                # [Controller Layer] HTTP istek ve yanıt yönetimi
 │   │   ├── health.controller.js
 │   │   ├── user.controller.js
 │   │   ├── announcement.controller.js
 │   │   ├── jobPosting.controller.js
 │   │   └── application.controller.js
-│   ├── db/                         # [DB] MySQL bağlantı ve seed altyapısı
+│   ├── db/                         # [DB] MySQL / TiDB Cloud bağlantı, migration ve seed altyapısı
+│   │   ├── config.js
 │   │   ├── connection.js
+│   │   ├── migrate.js
 │   │   └── seed.js
 │   ├── middleware/                 # [Middleware] İstek ve hata yakalama
 │   │   ├── index.js
@@ -213,6 +282,9 @@ alumni/
 │   │   ├── announcement.model.js
 │   │   ├── jobPosting.model.js     # → title max 120, company req, city/desc opt
 │   │   └── application.model.js
+│   ├── services/                   # [Service Layer] İş mantığı ve akış orkestrasyonu
+│   ├── out-services/               # [Out Services] Dış servis entegrasyonları
+│   │   └── mail.service.js         # → Mailtrap API SDK dış servisi (fallback destekli)
 │   ├── routes/                     # [Router] URL eşleme + @swagger
 │   │   └── api/
 │   ├── utils/
@@ -222,6 +294,8 @@ alumni/
 │   ├── users.ejs
 │   ├── register.ejs                # Kayıt sayfası (Steep UI)
 │   ├── login.ejs                   # Giriş sayfası
+│   ├── forgot-password.ejs         # Şifre sıfırlama talebi sayfası
+│   ├── reset-password.ejs          # Yeni şifre belirleme sayfası
 │   ├── admin.ejs                   # Yönetici kontrol & manipülasyon paneli
 │   ├── dashboard.ejs               # Kullanıcı rolüne özel çalışma alanı (Student/Alumni/Faculty)
 │   ├── announcements.ejs
@@ -236,6 +310,9 @@ alumni/
 │       └── Alumni_Portal_API.postman_collection.json
 ├── .env.example
 ├── .gitignore
+├── Dockerfile
+├── docker-compose.yml
+├── render.yaml                     # Render.com Blueprint (Free Web Service)
 ├── brand.md                        # Marka kimliği ve logo standartları
 ├── ddd.md                          # Domain-Driven Design kullanıcı & rol şartnamesi
 ├── DESIGN.md                       # Steep UI/UX tasarım sistemi (Refero 75fdb89f-ca64-41b3-af36-7a78bd09448e)

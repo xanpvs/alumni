@@ -1,0 +1,39 @@
+# Render Blueprint — Free Tier (Render.com Web Service + TiDB Cloud Serverless)
+# Replaces local docker-compose.yml for live free-tier deployment.
+
+services:
+  - type: web
+    name: alumni-portal-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "10000"
+      # TiDB Cloud Serverless connection settings (enter in Render Dashboard during Blueprint setup)
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "4000"
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_NAME
+        value: alumni_portal
+      - key: DB_SSL
+        value: "true"
+      # Auto-generated 256-bit secret for JWT auth tokens
+      - key: JWT_SECRET
+        generateValue: true
+      # Optional outbound integrations (configure MAILTRAP_TOKEN / GEMINI_API_KEY in Render Dashboard if needed)
+      - key: MAILTRAP_SENDER_EMAIL
+        value: hello@demomailtrap.co
+      - key: MAILTRAP_SENDER_NAME
+        value: Alumni Portal
+      - key: GEMINI_MODEL
+        value: gemini-3.1-flash-lite

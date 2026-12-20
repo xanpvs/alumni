@@ -16,7 +16,7 @@ const getStatus = (req, res) => {
   }
   res.status(200).json({
     status: 'ok',
-    message: 'Alumni Portal API is running successfully',
+    message: 'Alumni Portal API is running successfully (canli test)',
     timestamp: new Date().toISOString()
   });
 };

@@ -2,7 +2,8 @@
  * User Controller (Interface)
  * Web UI operations render the EJS users view. JSON API behavior lives in ApiUserController.
  */
-const { UserStore, VALID_ROLES } = require('../models/user.model');
+const userService = require('../services/user.service');
+const { VALID_ROLES } = userService;
 
 const formatUser = (user) => ({
   ...user.toJSON(),
@@ -22,7 +23,7 @@ const errorStatus = (message) => {
 };
 
 const renderUsers = async (res, { status = 200, message = null, error = null, form = {}, selectedUser = null } = {}) => {
-  const users = await UserStore.getAll();
+  const users = await userService.getAllUsers();
   const roleSummary = VALID_ROLES.reduce((summary, role) => {
     summary[role] = users.filter(user => user.role === role).length;
     return summary;
@@ -42,7 +43,7 @@ const renderUsers = async (res, { status = 200, message = null, error = null, fo
 
 // CREATE
 const create = async (req, res) => {
-  const result = await UserStore.create(req.body || {});
+  const result = await userService.createUser(req.body || {});
   if (!result.success) {
     return renderUsers(res, { status: errorStatus(result.error), error: result.error, form: req.body || {} });
   }
@@ -59,7 +60,7 @@ const getById = async (req, res) => {
     return renderUsers(res, { status: 400, error: 'Geçersiz kullanıcı ID’si.' });
   }
 
-  const result = await UserStore.getById(id);
+  const result = await userService.getUserById(id);
   if (!result.success) return renderUsers(res, { status: 404, error: result.error });
   return renderUsers(res, { selectedUser: result.user });
 };
@@ -71,7 +72,7 @@ const update = async (req, res) => {
     return renderUsers(res, { status: 400, error: 'Geçersiz kullanıcı ID’si.' });
   }
 
-  const result = await UserStore.update(id, req.body || {});
+  const result = await userService.updateUser(id, req.body || {});
   if (!result.success) {
     return renderUsers(res, { status: errorStatus(result.error), error: result.error, form: req.body || {} });
   }
@@ -85,7 +86,7 @@ const patch = async (req, res) => {
     return renderUsers(res, { status: 400, error: 'Geçersiz kullanıcı ID’si.' });
   }
 
-  const result = await UserStore.patch(id, req.body || {});
+  const result = await userService.patchUser(id, req.body || {});
   if (!result.success) {
     return renderUsers(res, { status: errorStatus(result.error), error: result.error, form: req.body || {} });
   }
@@ -99,7 +100,7 @@ const remove = async (req, res) => {
     return renderUsers(res, { status: 400, error: 'Geçersiz kullanıcı ID’si.' });
   }
 
-  const result = await UserStore.delete(id);
+  const result = await userService.deleteUser(id);
   if (!result.success) return renderUsers(res, { status: 404, error: result.error });
   return renderUsers(res, { message: `${result.user.name} adlı kullanıcı silindi.` });
 };
